@@ -1,14 +1,53 @@
 import SwiftUI
 
+/// The menu bar shows only the app's logo: the "quiet branch" from the app icon, as a template
+/// image so macOS tints it for light, dark and highlighted menu bars.
 struct MenuBarLabel: View {
-    let store: AccountStore
-
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "arrow.triangle.branch")
-            if let account = store.defaultAccount { Text(account.label) }
-        }
+        Image(nsImage: MenuBarIcon.image)
+            .accessibilityLabel("Git Manager")
     }
+}
+
+enum MenuBarIcon {
+    /// Drawn in code on a 16×18 grid (bottom-up coordinates), then scaled down to `scale`.
+    /// Same shape as scripts/make-icon.swift.
+    static let scale: CGFloat = 0.8
+    static let image: NSImage = {
+        let image = NSImage(size: NSSize(width: 16 * scale, height: 18 * scale), flipped: false) { _ in
+            let transform = NSAffineTransform()
+            transform.scale(by: scale)
+            transform.concat()
+            NSColor.black.set()
+            let trunkX: CGFloat = 4.5, ringR: CGFloat = 2.3
+            let top = NSPoint(x: trunkX, y: 14.6), bottom = NSPoint(x: trunkX, y: 3.4)
+            let active = NSPoint(x: 11.8, y: 12.6), dotR: CGFloat = 2.4
+
+            let lines = NSBezierPath()
+            lines.lineWidth = 1.5
+            lines.lineCapStyle = .round
+            // Trunk, stopping at the rings so they read as hollow.
+            lines.move(to: NSPoint(x: trunkX, y: bottom.y + ringR))
+            lines.line(to: NSPoint(x: trunkX, y: top.y - ringR))
+            // Branch curving up to the active account, with a small gap under the dot.
+            lines.move(to: NSPoint(x: trunkX, y: bottom.y + ringR))
+            lines.curve(to: NSPoint(x: active.x, y: active.y - dotR - 1.1),
+                        controlPoint1: NSPoint(x: trunkX, y: 9.0),
+                        controlPoint2: NSPoint(x: active.x, y: 6.6))
+            lines.stroke()
+
+            for p in [top, bottom] {
+                let ring = NSBezierPath(ovalIn: NSRect(x: p.x - ringR, y: p.y - ringR, width: ringR * 2, height: ringR * 2))
+                ring.lineWidth = 1.4
+                ring.stroke()
+            }
+            NSBezierPath(ovalIn: NSRect(x: active.x - dotR, y: active.y - dotR, width: dotR * 2, height: dotR * 2)).fill()
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Git Manager"
+        return image
+    }()
 }
 
 /// The menu bar dropdown: your accounts and which one is the default. Nothing else.
@@ -42,7 +81,7 @@ struct MenuBarView: View {
             }
             menuButton("Open Git Manager", shortcut: "O") { open(WindowID.main) }
             Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 6).padding(.horizontal, 8)
-            menuButton("Quit", shortcut: "Q", secondary: true) { NSApp.terminate(nil) }
+            menuButton("Quit", shortcut: "Q", secondary: true) { AppDelegate.quitForReal() }
         }
         .padding(6)
         .frame(width: 300)

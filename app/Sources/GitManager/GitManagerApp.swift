@@ -6,6 +6,7 @@ import SwiftUI
 struct GitManagerApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var store = AccountStore.shared
+    @AppStorage(Prefs.showMenuBarIcon) private var showMenuBarIcon = true
 
     init() {
         // `GitManager --scan-report` prints what the scanner sees (read-only) and exits. Handy for bug reports.
@@ -68,10 +69,10 @@ struct GitManagerApp: App {
                 .trackingDockIcon()
         }
 
-        MenuBarExtra {
+        MenuBarExtra(isInserted: $showMenuBarIcon) {
             MenuBarView().environment(store).preferredColorScheme(.dark)
         } label: {
-            MenuBarLabel(store: store)
+            MenuBarLabel()
         }
         .menuBarExtraStyle(.window)
     }
@@ -83,12 +84,35 @@ enum WindowID {
     static let clone = "clone"
 }
 
+/// User preferences (UserDefaults keys) for how Git Manager shows up on the Mac.
+enum Prefs {
+    static let showWindowAtLaunch = "showWindowAtLaunch"
+    /// Show the logo in the menu bar.
+    static let showMenuBarIcon = "showMenuBarIcon"
+    /// Show a Dock icon while a window is open. Off = menu bar only.
+    static let showDockIcon = "showDockIcon"
+    /// Quitting from the Dock (or ⌘Q) just closes the windows; the menu bar icon keeps running.
+    static let keepRunningInBackground = "keepRunningInBackground"
+
+    static func bool(_ key: String, default value: Bool = true) -> Bool {
+        UserDefaults.standard.object(forKey: key) as? Bool ?? value
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Set by the menu bar's Quit, which always quits for real.
+    private static var quitRequested = false
+
+    static func quitForReal() {
+        quitRequested = true
+        NSApp.terminate(nil)
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         let store = AccountStore.shared
         // Black mono: the app always uses its dark look, whatever the Mac is set to.
         NSApp.appearance = NSAppearance(named: .darkAqua)
-        let showWindow = UserDefaults.standard.object(forKey: "showWindowAtLaunch") as? Bool ?? true
+        let showWindow = Prefs.bool(Prefs.showWindowAtLaunch)
         if store.hasOnboarded && !showWindow {
             DispatchQueue.main.async {
                 for window in NSApp.windows where window.identifier?.rawValue == WindowID.main { window.close() }
@@ -99,15 +123,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard !Self.quitRequested,
+              Prefs.bool(Prefs.keepRunningInBackground),
+              Prefs.bool(Prefs.showMenuBarIcon),
+              !Self.isSystemQuit
+        else { return .terminateNow }
+        // Quit from the Dock or ⌘Q: close the windows and keep living in the menu bar.
+        for window in NSApp.windows where window.isVisible && !(window is NSPanel) && window.canBecomeMain {
+            window.close()
+        }
+        NSApp.setActivationPolicy(.accessory)
+        return .terminateCancel
+    }
+
+    /// Log out, restart and shut down send a quit event with a reason; those must always quit.
+    private static var isSystemQuit: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              event.eventClass == kCoreEventClass, event.eventID == kAEQuitApplication
+        else { return false }
+        return event.attributeDescriptor(forKeyword: kAEQuitReason) != nil
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { true }
 }
 
-/// Shows a Dock icon only while a window is open; otherwise the app lives quietly in the menu bar.
+/// Shows a Dock icon only while a window is open (and only if the user wants one);
+/// otherwise the app lives quietly in the menu bar.
 private struct DockIconTracker: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear {
-                NSApp.setActivationPolicy(.regular)
+                if Prefs.bool(Prefs.showDockIcon) { NSApp.setActivationPolicy(.regular) }
                 NSApp.activate(ignoringOtherApps: true)
             }
             .onDisappear {

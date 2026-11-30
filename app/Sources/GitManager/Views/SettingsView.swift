@@ -2,7 +2,10 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AccountStore.self) private var store
-    @AppStorage("showWindowAtLaunch") private var showWindowAtLaunch = true
+    @AppStorage(Prefs.showWindowAtLaunch) private var showWindowAtLaunch = true
+    @AppStorage(Prefs.showMenuBarIcon) private var showMenuBarIcon = true
+    @AppStorage(Prefs.showDockIcon) private var showDockIcon = true
+    @AppStorage(Prefs.keepRunningInBackground) private var keepRunningInBackground = true
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var error: String?
 
@@ -10,6 +13,16 @@ struct SettingsView: View {
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
         return "\(v) (\(b))"
+    }
+
+    private var footer: String {
+        if !showMenuBarIcon {
+            return "Without the menu bar icon, quitting closes Git Manager. Open it again from Applications."
+        }
+        if keepRunningInBackground {
+            return "Quitting from the Dock or with ⌘Q only closes the window; Git Manager stays in the menu bar. Choose Quit in its menu bar menu to quit completely."
+        }
+        return "Quitting from the Dock or with ⌘Q quits Git Manager completely, including the menu bar icon."
     }
 
     var body: some View {
@@ -24,6 +37,22 @@ struct SettingsView: View {
                     }
                 Toggle("Open the window when Git Manager starts", isOn: $showWindowAtLaunch)
                 ErrorText(message: error)
+            }
+            Section {
+                Toggle("Show Git Manager in the menu bar", isOn: $showMenuBarIcon)
+                    .disabled(!showDockIcon)
+                Toggle("Show Git Manager in the Dock", isOn: $showDockIcon)
+                    .disabled(!showMenuBarIcon)
+                    .onChange(of: showDockIcon) { _, on in
+                        NSApp.setActivationPolicy(on ? .regular : .accessory)
+                        DispatchQueue.main.async { NSApp.activate(ignoringOtherApps: true) }
+                    }
+                Toggle("Keep running in the background", isOn: $keepRunningInBackground)
+                    .disabled(!showMenuBarIcon)
+            } header: {
+                Text("Menu bar & Dock")
+            } footer: {
+                Text(footer).foregroundStyle(.secondary)
             }
             Section("Your setup") {
                 LabeledContent("Accounts", value: "\(store.accounts.count)")
