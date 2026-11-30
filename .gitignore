@@ -1,0 +1,7 @@
+.DS_Store
+app/.build/
+app/.swiftpm/
+app/dist/
+app/build/
+*.xcuserstate
+xcuserdata/

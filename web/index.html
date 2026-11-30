@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Git Manager: every GitHub account in its place</title>
+  <meta name="description" content="A free, open-source Mac app for people with more than one GitHub account. Switch your default account safely, clone with the right account, and catch commits made with the wrong email.">
+  <meta property="og:title" content="Git Manager for Mac">
+  <meta property="og:description" content="Personal, work and open-source GitHub accounts on one Mac, each in its place.">
+  <meta property="og:image" content="assets/og.png">
+  <meta name="theme-color" content="#312e81">
+  <link rel="icon" type="image/png" href="assets/icon-64.png">
+  <link rel="apple-touch-icon" href="assets/icon-256.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="#top"><img src="assets/icon-64.png" alt="" width="28" height="28">Git Manager</a>
+      <nav>
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#faq">FAQ</a>
+        <a class="gh" href="https://github.com/rupinder-developer/git-manager" aria-label="Source code on GitHub">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <img class="hero-icon" src="assets/icon-256.png" alt="Git Manager app icon" width="128" height="128">
+        <h1>Every GitHub account,<br><span class="grad">in its right place.</span></h1>
+        <p class="lead">A free Mac app for people with more than one GitHub account. Personal, work and open source stay apart, so you always commit and push as the right you.</p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/rupinder-developer/git-manager/releases/latest/download/GitManager.dmg">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.15.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.65zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.09 1.75-.96 2.79 1.02.08 2.05-.52 2.68-1.27z"/></svg>
+            Download for Mac
+          </a>
+          <a class="btn" href="https://github.com/rupinder-developer/git-manager">View source</a>
+        </div>
+        <p class="meta">macOS 14 or later · Apple Silicon &amp; Intel · Notarized by Apple · Free &amp; open source (MIT)</p>
+        <figure class="shot hero-shot">
+          <img src="assets/screens/main.png" alt="Git Manager's main window showing three accounts: Personal, Work and Open source" width="1800" height="1240">
+        </figure>
+      </div>
+    </section>
+
+    <section class="strip">
+      <div class="wrap strip-inner">
+        <div><b>No GitHub CLI needed</b><span>Talks to GitHub directly</span></div>
+        <div><b>Uses your setup</b><span>Finds the keys you already have</span></div>
+        <div><b>Nothing by accident</b><span>Type “confirm” before big changes</span></div>
+        <div><b>Backed up</b><span>Your config is saved before any edit</span></div>
+      </div>
+    </section>
+
+    <section id="features" class="features">
+      <div class="wrap">
+        <article class="row">
+          <div class="copy">
+            <span class="eyebrow">Menu bar</span>
+            <h2>See which account is your default, at a glance.</h2>
+            <p>Click the menu bar icon to see your accounts and the one Git uses by default. Changing it is never a single click: you see exactly what changes and type <code>confirm</code>, so you can't switch identities by accident.</p>
+          </div>
+          <div class="pair">
+            <figure class="shot small"><img src="assets/screens/menu.png" alt="Menu bar dropdown with three accounts" loading="lazy"></figure>
+            <figure class="shot small"><img src="assets/screens/confirm.png" alt="Change default account dialog asking to type confirm" loading="lazy"></figure>
+          </div>
+        </article>
+
+        <article class="row reverse">
+          <div class="copy">
+            <span class="eyebrow">First launch</span>
+            <h2>Works with the setup you already have.</h2>
+            <p>Already juggling two SSH keys? Git Manager checks each key with GitHub, reads your <code>~/.ssh/config</code> and Git folder rules, and shows what it found as simple cards. Keep the ones you want. Nothing changes until you say so.</p>
+          </div>
+          <figure class="shot"><img src="assets/screens/welcome.png" alt="We found 2 GitHub accounts on this Mac" loading="lazy"></figure>
+        </article>
+
+        <article class="row">
+          <div class="copy">
+            <span class="eyebrow">Clone</span>
+            <h2>Clone with the right account, into the right folder.</h2>
+            <p>Pick an account, search its repos (including organisations), and Git Manager clones with that account's SSH key. Before anything happens, it shows where the repo will go and which email its commits will use.</p>
+          </div>
+          <figure class="shot"><img src="assets/screens/clone.png" alt="Clone repository window" loading="lazy"></figure>
+        </article>
+
+        <article class="row reverse">
+          <div class="copy">
+            <span class="eyebrow">Wrong email check</span>
+            <h2>Catches commits made as the wrong you.</h2>
+            <p>If a work repo is committing with your personal email, Git Manager tells you in plain words and fixes the setting. It can also correct commits that are still only on your Mac. Commits already on GitHub are never rewritten.</p>
+          </div>
+          <figure class="shot"><img src="assets/screens/fix.png" alt="Fix wrong email dialog" loading="lazy"></figure>
+        </article>
+      </div>
+    </section>
+
+    <section id="how" class="how">
+      <div class="wrap">
+        <h2 class="center">How it works</h2>
+        <p class="center sub">No magic, no background daemons. Git Manager writes standard Git settings you could write by hand and always shows you the change first.</p>
+        <div class="grid">
+          <div class="card">
+            <div class="num">1</div>
+            <h3>One account per folder</h3>
+            <p>Each account owns folders like <code>~/work</code>. Git loads that account's name, email and SSH key for every repo inside, using Git's built-in <code>includeIf</code>.</p>
+          </div>
+          <div class="card">
+            <div class="num">2</div>
+            <h3>A default for everything else</h3>
+            <p>Repos outside those folders use your default account, set in <code>~/.gitconfig</code>. The menu bar always shows which one it is.</p>
+          </div>
+          <div class="card">
+            <div class="num">3</div>
+            <h3>The right key, every push</h3>
+            <p>Each account pushes with its own SSH key through <code>core.sshCommand</code>, so GitHub always sees the account you meant.</p>
+          </div>
+          <div class="card">
+            <div class="num">4</div>
+            <h3>Private by design</h3>
+            <p>Everything stays on your Mac. Optional GitHub tokens live in your Keychain, and a backup of your config is saved before every change.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="faq">
+      <div class="wrap narrow">
+        <h2 class="center">Questions</h2>
+        <details open>
+          <summary>Do I need the GitHub CLI or anything else installed?</summary>
+          <p>No. Git Manager talks to GitHub directly. It only needs Git, which comes with Apple's free Command Line Tools. If they're missing, the app offers to install them for you. If you do have the GitHub CLI, you can import its login with one click.</p>
+        </details>
+        <details>
+          <summary>Will it mess up my existing setup?</summary>
+          <p>It starts by only reading: it scans your keys and config and changes nothing until you confirm. Every change shows the exact settings first and saves a backup to <code>~/.config/git-manager/backups</code>.</p>
+        </details>
+        <details>
+          <summary>Do I have to sign in to GitHub?</summary>
+          <p>No. SSH keys are enough to commit and push. Signing in (with a token or your GitHub CLI login) is optional and lets the app list your repos when cloning and upload new SSH keys for you.</p>
+        </details>
+        <details>
+          <summary>Does it rewrite my Git history?</summary>
+          <p>Only if you ask, and only for commits that exist on your Mac alone. Commits that are already on GitHub are never touched.</p>
+        </details>
+        <details>
+          <summary>How do I uninstall it?</summary>
+          <p>Quit it and drag it to the Trash. Your Git settings keep working without the app, because they're plain Git config.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="final">
+      <div class="wrap center">
+        <img src="assets/icon-256.png" alt="" width="88" height="88">
+        <h2>Ready to stop committing as the wrong you?</h2>
+        <a class="btn primary" href="https://github.com/rupinder-developer/git-manager/releases/latest/download/GitManager.dmg">Download for Mac</a>
+        <p class="meta">Free forever. Open source under the MIT License.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot">
+      <span>© 2026 Rupinder Singh · MIT License</span>
+      <span><a href="https://github.com/rupinder-developer/git-manager">Source</a> · <a href="https://github.com/rupinder-developer/git-manager/releases">Releases</a> · <a href="https://github.com/rupinder-developer/git-manager/issues">Report a problem</a></span>
+    </div>
+  </footer>
+</body>
+</html>

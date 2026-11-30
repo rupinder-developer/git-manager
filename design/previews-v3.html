@@ -1,0 +1,438 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0}
+  :root{
+    --hair:color-mix(in srgb,var(--foreground) 9%,transparent);
+    --hair2:color-mix(in srgb,var(--foreground) 14%,transparent);
+    --soft:color-mix(in srgb,var(--foreground) 4%,transparent);
+    --soft2:color-mix(in srgb,var(--foreground) 7%,transparent);
+    --sub:color-mix(in srgb,var(--foreground) 58%,transparent);
+    --faint:color-mix(in srgb,var(--foreground) 40%,transparent);
+    --brand:var(--primary);
+    --ok:var(--success);--wa:var(--warning);--er:var(--destructive);
+  }
+  .wrap{display:flex;flex-direction:column;gap:44px;font-family:var(--font-sans);color:var(--foreground);font-size:13px;letter-spacing:-.005em;padding:6px 0 10px}
+  .hd{display:flex;gap:14px;align-items:baseline;margin-bottom:14px}
+  .hd .n{font-family:var(--font-mono);font-size:11px;color:var(--faint);letter-spacing:.08em}
+  .hd h2{font-size:17px;font-weight:650;letter-spacing:-.02em}
+  .hd p{font-size:12.5px;color:var(--sub);margin-top:3px;line-height:1.5;max-width:560px}
+
+  .win{border-radius:14px;background:var(--card);border:1px solid var(--hair2);overflow:hidden;
+       box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 24px 60px -18px rgba(0,0,0,.45),0 8px 20px -10px rgba(0,0,0,.25)}
+  .lights{display:flex;gap:7px}
+  .lights i{width:12px;height:12px;border-radius:50%;display:block}
+  .lights i:nth-child(1){background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+
+  .av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:650;flex:none;letter-spacing:0;
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+  .g1{background:linear-gradient(135deg,#8b5cf6,#6366f1)}
+  .g2{background:linear-gradient(135deg,#06b6d4,#3b82f6)}
+  .g3{background:linear-gradient(135deg,#f59e0b,#ef4444)}
+  .s20{width:20px;height:20px;font-size:9px}.s26{width:26px;height:26px;font-size:10.5px}.s34{width:34px;height:34px;font-size:12.5px}.s40{width:40px;height:40px;font-size:14px}
+
+  .row{display:flex;align-items:center;gap:10px}
+  .sub{color:var(--sub)}.faint{color:var(--faint)}
+  .mono{font-family:var(--font-mono);font-size:11.5px;letter-spacing:0}
+  .xs{font-size:11px}.sm{font-size:12px}
+  .b{font-weight:600}
+
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:550;padding:2px 8px;border-radius:999px;background:var(--soft2);color:var(--sub);white-space:nowrap;justify-self:start}
+  .chip.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+  .chip.wa{background:color-mix(in srgb,var(--wa) 15%,transparent);color:var(--wa)}
+  .chip.er{background:color-mix(in srgb,var(--er) 14%,transparent);color:var(--er)}
+  .chip.br{background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--brand)}
+  .chip .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+  .btn{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:550;padding:6px 12px;border-radius:7px;background:var(--soft2);color:var(--foreground);white-space:nowrap;box-shadow:inset 0 0 0 1px var(--hair)}
+  .btn.p{background:var(--brand);color:var(--primary-foreground);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(0,0,0,.2)}
+  .btn.dis{opacity:.38}
+  .btn.ghost{background:transparent;box-shadow:none;color:var(--sub)}
+  .kbd{font-family:var(--font-mono);font-size:10px;padding:1px 5px;border-radius:4px;background:var(--soft2);color:var(--faint)}
+
+  /* menu bar */
+  .mbwrap{display:grid;grid-template-columns:340px 1fr;gap:22px;align-items:start}
+  .strip{display:flex;justify-content:flex-end;align-items:center;gap:16px;padding:5px 14px;font-size:12px;border-radius:10px;background:var(--soft);color:var(--sub);margin-bottom:6px}
+  .strip .me{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:5px;background:var(--soft2);color:var(--foreground);font-weight:600}
+  .menu{border-radius:14px;padding:6px;background:var(--popover);border:1px solid var(--hair2);
+        box-shadow:0 30px 60px -20px rgba(0,0,0,.5),0 0 0 .5px rgba(0,0,0,.2)}
+  .mh{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 6px}
+  .mh .t{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+  .defcard{margin:2px 4px 8px;padding:12px;border-radius:10px;background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 13%,transparent),color-mix(in srgb,var(--brand) 5%,transparent));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 22%,transparent)}
+  .defcard .l{font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--brand)}
+  .mi{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px}
+  .mi.hov{background:var(--soft2)}
+  .mi .meta{flex:1;min-width:0}
+  .mi .meta div:first-child{font-weight:550}
+  .msep{height:1px;background:var(--hair);margin:6px 8px}
+  .mf{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:8px;font-size:12.5px}
+
+  /* sheets */
+  .sheet{border-radius:14px;background:var(--popover);border:1px solid var(--hair2);padding:20px;
+         box-shadow:0 30px 70px -20px rgba(0,0,0,.55),0 0 0 .5px rgba(0,0,0,.2)}
+  .warnic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:19px;font-weight:700;background:color-mix(in srgb,var(--wa) 16%,transparent);color:var(--wa);flex:none}
+  .swap{display:flex;align-items:center;gap:10px;margin:16px 0 14px;padding:10px 12px;border-radius:10px;background:var(--soft)}
+  .swap .arr{color:var(--faint);font-size:14px}
+  .diff{border-radius:9px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--hair);font-family:var(--font-mono);font-size:11px}
+  .diff .fh{padding:6px 10px;background:var(--soft);color:var(--sub);font-size:10.5px;display:flex;justify-content:space-between;gap:10px}
+  .diff .ln{padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .diff .m{background:color-mix(in srgb,var(--er) 10%,transparent);color:color-mix(in srgb,var(--er) 85%,var(--foreground))}
+  .diff .p{background:color-mix(in srgb,var(--ok) 10%,transparent);color:color-mix(in srgb,var(--ok) 85%,var(--foreground))}
+  .field{margin-top:16px}
+  .field label{font-size:11.5px;color:var(--sub);display:block;margin-bottom:6px}
+  .inp{display:flex;align-items:center;font-family:var(--font-mono);font-size:13px;padding:9px 12px;border-radius:8px;background:var(--background);box-shadow:inset 0 0 0 1px var(--hair2),0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}
+  .caret{width:1.5px;height:15px;background:var(--brand);margin-left:1px}
+  .ghosttxt{color:var(--faint)}
+
+  /* app window */
+  .app{display:grid;grid-template-columns:188px 1fr;min-height:420px}
+  .side{padding:14px 10px;background:color-mix(in srgb,var(--foreground) 3.5%,var(--card));border-right:1px solid var(--hair)}
+  .side .lights{padding:2px 6px 18px}
+  .sg{font-size:10.5px;font-weight:650;color:var(--faint);letter-spacing:.06em;text-transform:uppercase;padding:12px 8px 5px}
+  .nv{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:7px;font-size:12.5px;color:var(--sub)}
+  .nv svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6;flex:none}
+  .nv.on{background:var(--soft2);color:var(--foreground);font-weight:550}
+  .nv .ct{margin-left:auto;font-size:10.5px;color:var(--faint)}
+  .nv .ct.w{color:var(--wa);font-weight:650}
+  .tb{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--hair)}
+  .tb h3{font-size:15px;font-weight:650;letter-spacing:-.015em}
+  .body{padding:18px 20px}
+
+  .acc{border-radius:12px;padding:14px;background:var(--background);box-shadow:inset 0 0 0 1px var(--hair);margin-bottom:10px}
+  .acc.hero{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 30%,transparent),0 0 0 4px color-mix(in srgb,var(--brand) 7%,transparent)}
+  .kv{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--hair)}
+  .kv .k{font-size:10.5px;color:var(--faint);margin-bottom:3px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+  .kv .v{font-size:12px}
+  .alert{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 12px;border-radius:9px;background:color-mix(in srgb,var(--wa) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--wa) 25%,transparent)}
+  .aic{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--wa);color:#000;flex:none}
+
+  /* scan */
+  .stepper{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--faint)}
+  .stepper .s{display:flex;align-items:center;gap:6px}
+  .stepper .s b{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:10px;background:var(--soft2)}
+  .stepper .s.done b{background:var(--ok);color:#fff}
+  .stepper .s.cur{color:var(--foreground);font-weight:600}
+  .stepper .s.cur b{background:var(--brand);color:var(--primary-foreground)}
+  .stepper .bar{width:22px;height:1px;background:var(--hair2)}
+  .found{border-radius:12px;box-shadow:inset 0 0 0 1px var(--hair);background:var(--background);margin-bottom:12px;overflow:hidden}
+  .found .fh{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--soft);font-size:11.5px;font-weight:600}
+  .fr{display:grid;grid-template-columns:18px 1.25fr 18px 1.1fr auto;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid var(--hair)}
+  .cb{width:15px;height:15px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--hair2);flex:none}
+  .cb.on{background:var(--brand);box-shadow:none;display:grid;place-items:center;color:var(--primary-foreground);font-size:10px;font-weight:800}
+  .to{color:var(--faint);text-align:center}
+  .banner{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;margin-bottom:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--ok) 13%,transparent),transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 22%,transparent)}
+  .banner .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--ok);color:#fff;font-weight:800;flex:none}
+
+  /* clone */
+  .seg{display:inline-flex;padding:3px;border-radius:9px;background:var(--soft2);gap:2px}
+  .seg span{display:flex;align-items:center;gap:6px;font-size:12px;padding:5px 10px;border-radius:7px;color:var(--sub)}
+  .seg .on{background:var(--card);color:var(--foreground);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.2),inset 0 0 0 1px var(--hair)}
+  .search{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:9px;background:var(--background);box-shadow:inset 0 0 0 1px var(--hair2);font-size:12.5px;flex:1}
+  .rp{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px}
+  .rp.on{background:color-mix(in srgb,var(--brand) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 30%,transparent)}
+  .ri{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--soft2);font-size:13px;flex:none}
+  .summary{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;padding:14px;border-radius:12px;background:var(--soft);margin-top:14px}
+  .summary .k{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;font-weight:600;margin-bottom:3px}
+
+  /* rules */
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);font-weight:650;text-align:left;padding:0 10px 8px}
+  td{padding:11px 10px;border-top:1px solid var(--hair);vertical-align:middle}
+  tr.fallback td{color:var(--sub);background:var(--soft)}
+
+  /* wrong email */
+  .cm{display:grid;grid-template-columns:64px 1fr 150px 70px;gap:10px;align-items:center;padding:8px 12px;border-top:1px solid var(--hair);font-size:12px}
+  .cm.h{border-top:0;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);font-weight:650;background:var(--soft)}
+  .bad{color:color-mix(in srgb,var(--er) 85%,var(--foreground))}
+
+  @media (max-width:620px){
+    .mbwrap{grid-template-columns:1fr}
+    .app{grid-template-columns:1fr}.side{display:none}
+    .kv{grid-template-columns:1fr 1fr}
+    .fr{grid-template-columns:18px 1fr auto}.fr .to,.fr .tgt{display:none}
+    .summary{grid-template-columns:1fr}
+    .cm{grid-template-columns:58px 1fr 64px}.cm .em{display:none}
+    .stepper{display:none}
+  }
+</style></head>
+<body>
+<div class="wrap">
+
+<!-- 01 MENU BAR -->
+<section>
+  <div class="hd"><span class="n">01</span><div><h2>Menu bar</h2><p>Shows only your accounts and which one is the global default. Changing the default never happens in one click; it opens the confirmation sheet on the right.</p></div></div>
+  <div class="mbwrap">
+    <div>
+      <div class="strip"><span>⌥</span><span>Wi-Fi</span><span class="me"><span class="av g1" style="width:14px;height:14px"></span>rupinder-dev</span><span>Mon 10:42</span></div>
+      <div class="menu">
+        <div class="mh"><span class="t">Git Accounts</span><span class="chip">3 accounts</span></div>
+        <div class="defcard">
+          <div class="l">Global default</div>
+          <div class="row" style="margin-top:8px">
+            <div class="av g1 s34">RS</div>
+            <div style="flex:1"><div class="b">rupinder-dev</div><div class="sub xs">Rupinder Singh · me@personal.dev</div></div>
+            <span class="chip ok"><span class="d"></span>Active</span>
+          </div>
+        </div>
+        <div class="mi hov">
+          <div class="av g2 s26">AC</div>
+          <div class="meta"><div>acme-rupinder</div><div class="sub xs">Work · r@acme.com</div></div>
+          <span class="btn" style="padding:4px 9px;font-size:11px">Make default…</span>
+        </div>
+        <div class="mi">
+          <div class="av g3 s26">OS</div>
+          <div class="meta"><div>oss-maintainer</div><div class="sub xs">Open source · oss@maint.dev</div></div>
+          <span class="chip wa">Key missing</span>
+        </div>
+        <div class="msep"></div>
+        <div class="mf"><span>Open Git Manager</span><span class="kbd">⌘O</span></div>
+        <div class="mf"><span>Rescan existing setup</span><span class="kbd">⌘R</span></div>
+        <div class="msep"></div>
+        <div class="mf sub"><span>Quit</span><span class="kbd">⌘Q</span></div>
+      </div>
+    </div>
+
+    <div class="sheet">
+      <div class="row" style="align-items:flex-start;gap:14px">
+        <div class="warnic">!</div>
+        <div><div class="b" style="font-size:15px;letter-spacing:-.015em">Change global default?</div>
+          <div class="sub sm" style="margin-top:4px;line-height:1.5">This rewrites your global Git identity. Every repo <b style="color:var(--foreground)">without a folder rule</b> (37 repos) will commit as the new account.</div></div>
+      </div>
+      <div class="swap">
+        <div class="av g1 s26">RS</div><div class="sm"><div class="b">rupinder-dev</div><div class="faint xs">current</div></div>
+        <span class="arr" style="margin:0 auto">→</span>
+        <div class="av g2 s26">AC</div><div class="sm"><div class="b">acme-rupinder</div><div class="faint xs">new default</div></div>
+      </div>
+      <div class="diff">
+        <div class="fh"><span>~/.gitconfig</span><span>backup saved automatically</span></div>
+        <div class="ln m">−  email = me@personal.dev</div>
+        <div class="ln p">+  email = r@acme.com</div>
+        <div class="ln m">−  sshCommand = ssh -i ~/.ssh/id_ed25519</div>
+        <div class="ln p">+  sshCommand = ssh -i ~/.ssh/id_ed25519_work</div>
+      </div>
+      <div class="field">
+        <label>Type <span class="mono" style="color:var(--foreground);font-weight:650">confirm</span> to apply</label>
+        <div class="inp">confi<span class="caret"></span><span class="ghosttxt">rm</span></div>
+      </div>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:16px">
+        <span class="btn ghost">Cancel</span><span class="btn p dis">Change default</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 IMPORT -->
+<section>
+  <div class="hd"><span class="n">02</span><div><h2>Import existing setup</h2><p>On first launch the app reads your current SSH keys, <span class="mono">~/.ssh/config</span> hosts, Git configs and Keychain tokens, then asks GitHub which account each key belongs to. Nothing changes until you review it.</p></div></div>
+  <div class="win">
+    <div class="tb">
+      <div class="row" style="gap:14px"><div class="lights"><i></i><i></i><i></i></div><h3>Welcome to Git Manager</h3></div>
+      <div class="stepper">
+        <span class="s done"><b>✓</b>Scan</span><span class="bar"></span>
+        <span class="s cur"><b>2</b>Review</span><span class="bar"></span>
+        <span class="s"><b>3</b>Sign in</span><span class="bar"></span>
+        <span class="s"><b>4</b>Done</span>
+      </div>
+    </div>
+    <div class="body">
+      <div class="banner">
+        <div class="ic">✓</div>
+        <div style="flex:1"><div class="b">Found an existing multi-account setup</div><div class="sub xs">3 SSH keys · 2 custom SSH hosts · 1 includeIf rule · 1 Keychain token · scanned in 0.8s</div></div>
+        <span class="btn">Show raw files</span>
+      </div>
+
+      <div class="found">
+        <div class="fh"><span>SSH keys → GitHub accounts</span><span class="faint" style="font-weight:500">verified with ssh -T</span></div>
+        <div class="fr">
+          <span class="cb on">✓</span>
+          <div><div class="mono" style="color:var(--foreground)">~/.ssh/id_ed25519</div><div class="faint xs">Host github.com · ed25519</div></div>
+          <span class="to">→</span>
+          <div class="row tgt"><div class="av g1 s20">RS</div><span class="sm b">rupinder-dev</span></div>
+          <span class="chip ok"><span class="d"></span>Verified</span>
+        </div>
+        <div class="fr">
+          <span class="cb on">✓</span>
+          <div><div class="mono" style="color:var(--foreground)">~/.ssh/id_ed25519_work</div><div class="faint xs">Host github-work · ed25519</div></div>
+          <span class="to">→</span>
+          <div class="row tgt"><div class="av g2 s20">AC</div><span class="sm b">acme-rupinder</span></div>
+          <span class="chip ok"><span class="d"></span>Verified</span>
+        </div>
+        <div class="fr">
+          <span class="cb"></span>
+          <div><div class="mono" style="color:var(--foreground)">~/.ssh/id_rsa</div><div class="faint xs">No host entry · rsa 2048 · 2019</div></div>
+          <span class="to">→</span>
+          <div class="faint sm tgt">Not on any GitHub account</div>
+          <span class="chip">Skip</span>
+        </div>
+      </div>
+
+      <div class="found">
+        <div class="fh"><span>Git identity &amp; rules</span><span class="faint" style="font-weight:500">kept exactly as they are</span></div>
+        <div class="fr">
+          <span class="cb on">✓</span>
+          <div><div class="mono" style="color:var(--foreground)">~/.gitconfig</div><div class="faint xs">user.email = me@personal.dev</div></div>
+          <span class="to">→</span>
+          <div class="sm tgt">Global default: <b>rupinder-dev</b></div>
+          <span class="chip br">Default</span>
+        </div>
+        <div class="fr">
+          <span class="cb on">✓</span>
+          <div><div class="mono" style="color:var(--foreground)">includeIf gitdir:~/work/</div><div class="faint xs">→ ~/.gitconfig-work</div></div>
+          <span class="to">→</span>
+          <div class="sm tgt">Folder rule: <b>acme-rupinder</b></div>
+          <span class="chip ok"><span class="d"></span>Imported</span>
+        </div>
+      </div>
+
+      <div class="row" style="justify-content:space-between;margin-top:6px;flex-wrap:wrap">
+        <span class="sub xs">🔒 Read-only so far · your files are backed up before any change</span>
+        <div class="row" style="gap:8px"><span class="btn ghost">Start fresh instead</span><span class="btn p">Import 2 accounts</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 ACCOUNTS -->
+<section>
+  <div class="hd"><span class="n">03</span><div><h2>Accounts</h2><p>Each account bundles a GitHub login, SSH key, commit identity and the folders it owns. If a repo in that account's folders is committing with the wrong email, a warning appears right on the card.</p></div></div>
+  <div class="win">
+    <div class="app">
+      <div class="side">
+        <div class="lights"><i></i><i></i><i></i></div>
+        <div class="sg">Library</div>
+        <div class="nv on"><svg viewBox="0 0 16 16"><circle cx="8" cy="5.5" r="2.5"/><path d="M3 13.5c.6-2.4 2.6-3.5 5-3.5s4.4 1.1 5 3.5"/></svg>Accounts<span class="ct w">1</span></div>
+        <div class="nv"><svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><path d="M5.5 6h5M5.5 9h3"/></svg>Repositories<span class="ct">43</span></div>
+        <div class="nv"><svg viewBox="0 0 16 16"><path d="M2 4.5h4l1.5 1.5H14v6.5H2z"/></svg>Folder Rules<span class="ct">2</span></div>
+        <div class="sg">System</div>
+        <div class="nv"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>Scan Setup</div>
+        <div class="nv"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg>Settings</div>
+      </div>
+      <div>
+        <div class="tb"><h3>Accounts</h3><div class="row" style="gap:8px"><span class="btn">Clone…</span><span class="btn p">+ Add account</span></div></div>
+        <div class="body">
+          <div class="acc hero">
+            <div class="row">
+              <div class="av g1 s40">RS</div>
+              <div style="flex:1"><div class="row" style="gap:8px"><span class="b" style="font-size:14px">rupinder-dev</span><span class="chip br">★ Global default</span></div><div class="sub xs" style="margin-top:2px">github.com · Personal · Imported from existing setup</div></div>
+              <span class="chip ok"><span class="d"></span>Connected</span>
+            </div>
+            <div class="kv">
+              <div><div class="k">Identity</div><div class="v">me@personal.dev</div></div>
+              <div><div class="k">SSH key</div><div class="v mono">id_ed25519</div></div>
+              <div><div class="k">Folders</div><div class="v mono">everything else</div></div>
+              <div><div class="k">Repos</div><div class="v">23 local</div></div>
+            </div>
+          </div>
+          <div class="acc">
+            <div class="row">
+              <div class="av g2 s40">AC</div>
+              <div style="flex:1"><div class="b" style="font-size:14px">acme-rupinder</div><div class="sub xs" style="margin-top:2px">github.com · Work · Imported from existing setup</div></div>
+              <span class="chip ok"><span class="d"></span>Connected</span>
+            </div>
+            <div class="kv">
+              <div><div class="k">Identity</div><div class="v">r@acme.com</div></div>
+              <div><div class="k">SSH key</div><div class="v mono">id_ed25519_work</div></div>
+              <div><div class="k">Folders</div><div class="v mono">~/work/**</div></div>
+              <div><div class="k">Repos</div><div class="v">14 local</div></div>
+            </div>
+            <div class="alert">
+              <span class="aic">!</span>
+              <div style="flex:1"><div class="sm b">Wrong email in 1 repo</div><div class="sub xs"><span class="mono">~/work/acme-inc/billing</span> · 3 commits as me@personal.dev</div></div>
+              <span class="btn" style="padding:4px 10px;font-size:11.5px">Review…</span>
+            </div>
+          </div>
+          <div class="acc row">
+            <div class="av g3 s40">OS</div>
+            <div style="flex:1"><div class="b" style="font-size:14px">oss-maintainer</div><div class="sub xs" style="margin-top:2px">github.com · Created in app · No SSH key on GitHub yet</div></div>
+            <span class="btn">Generate &amp; upload key</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 WRONG EMAIL -->
+<section>
+  <div class="hd"><span class="n">04</span><div><h2>Wrong email check</h2><p>Opens from "Review…" on the account card. It explains why the email is wrong, fixes the repo setting so future commits are right, and never touches commits that are already pushed.</p></div></div>
+  <div class="sheet">
+    <div class="row" style="align-items:flex-start;gap:14px">
+      <div class="warnic">@</div>
+      <div style="flex:1"><div class="b" style="font-size:15px;letter-spacing:-.015em">Wrong email in <span class="mono" style="font-size:14px">acme-inc/billing</span></div>
+        <div class="sub sm" style="margin-top:4px;line-height:1.5">This folder belongs to <b style="color:var(--foreground)">acme-rupinder</b> (rule <span class="mono">~/work/**</span>), but a local setting in this repo overrides it with your personal email.</div></div>
+    </div>
+
+    <div class="found" style="margin:16px 0 14px">
+      <div class="cm h"><span>Commit</span><span>Message</span><span class="em">Author email</span><span>Status</span></div>
+      <div class="cm"><span class="mono">a3f9c21</span><span>Add invoice retry</span><span class="mono em bad">me@personal.dev</span><span class="chip">Local</span></div>
+      <div class="cm"><span class="mono">7be0d44</span><span>Fix rounding in totals</span><span class="mono em bad">me@personal.dev</span><span class="chip">Local</span></div>
+      <div class="cm"><span class="mono">19ce8a0</span><span>Bump deps</span><span class="mono em bad">me@personal.dev</span><span class="chip wa">Pushed</span></div>
+      <div class="cm"><span class="mono">c40d7f2</span><span>Initial billing service</span><span class="mono em">r@acme.com</span><span class="chip ok">OK</span></div>
+    </div>
+
+    <div class="diff">
+      <div class="fh"><span>billing/.git/config</span><span>backup saved automatically</span></div>
+      <div class="ln m">−  [user] email = me@personal.dev</div>
+      <div class="ln p">+  (removed; folder rule applies → r@acme.com)</div>
+    </div>
+
+    <div class="row" style="margin-top:12px;gap:10px;padding:10px 12px;border-radius:9px;background:var(--soft)">
+      <span class="cb on">✓</span>
+      <div style="flex:1"><div class="sm">Also fix the 2 local (unpushed) commits</div><div class="faint xs">Changes only their author email. The pushed commit is left untouched.</div></div>
+    </div>
+
+    <div class="field">
+      <label>Type <span class="mono" style="color:var(--foreground);font-weight:650">confirm</span> to apply</label>
+      <div class="inp">confirm<span class="caret"></span></div>
+    </div>
+    <div class="row" style="justify-content:space-between;margin-top:16px;flex-wrap:wrap">
+      <span class="btn ghost">Ignore for this repo</span>
+      <div class="row" style="gap:8px"><span class="btn ghost">Cancel</span><span class="btn p">Fix email</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 05 CLONE -->
+<section>
+  <div class="hd"><span class="n">05</span><div><h2>Clone with an account</h2><p>Pick an account, search its repos (including org repos), and it clones to the right folder with the right key. No <span class="mono">gh</span> needed.</p></div></div>
+  <div class="win">
+    <div class="tb"><div class="row" style="gap:14px"><div class="lights"><i></i><i></i><i></i></div><h3>Clone Repository</h3></div><span class="kbd">⌘⇧C</span></div>
+    <div class="body">
+      <div class="row" style="gap:12px;flex-wrap:wrap">
+        <div class="seg"><span><i class="av g1" style="width:12px;height:12px"></i>rupinder-dev</span><span class="on"><i class="av g2" style="width:12px;height:12px"></i>acme-rupinder</span><span><i class="av g3" style="width:12px;height:12px"></i>oss</span></div>
+        <div class="search"><span class="faint">⌕</span>pay<span class="caret"></span></div>
+      </div>
+      <div style="margin-top:12px">
+        <div class="rp on"><div class="ri">◧</div><div style="flex:1"><div class="b">acme-inc/payments-api</div><div class="sub xs">Private · Go · updated 2h ago</div></div><span class="chip">org</span></div>
+        <div class="rp"><div class="ri">◧</div><div style="flex:1"><div class="b">acme-inc/payments-dashboard</div><div class="sub xs">Private · TypeScript · updated 3d ago</div></div><span class="chip">org</span></div>
+        <div class="rp"><div class="ri">◧</div><div style="flex:1"><div class="b">acme-rupinder/payout-scripts</div><div class="sub xs">Private · Python · updated 1mo ago</div></div></div>
+      </div>
+      <div class="summary">
+        <div><div class="k">Destination</div><div class="mono">~/work/acme-inc/payments-api</div></div>
+        <div><div class="k">Remote</div><div class="mono">git@github-work:acme-inc/payments-api.git</div></div>
+        <div><div class="k">Commits as</div><div class="sm">Rupinder Singh &lt;r@acme.com&gt;</div></div>
+        <div><div class="k">Matched by</div><div class="sm">Folder rule <span class="mono">~/work/**</span></div></div>
+      </div>
+      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:16px"><span class="btn ghost">Cancel</span><span class="btn p">Clone repository</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 06 FOLDER RULES -->
+<section>
+  <div class="hd"><span class="n">06</span><div><h2>Folder rules</h2><p>Folders that always use a specific account, whatever the global default is. Every change shows the exact file diff and needs the same typed confirmation.</p></div></div>
+  <div class="win">
+    <div class="tb"><div class="row" style="gap:14px"><div class="lights"><i></i><i></i><i></i></div><h3>Folder Rules</h3></div><span class="btn">+ Add rule</span></div>
+    <div class="body">
+      <table>
+        <tr><th>Folder</th><th>Account</th><th>Repos</th><th>Source</th></tr>
+        <tr><td class="mono">~/work/**</td><td><div class="row"><div class="av g2 s20">AC</div>acme-rupinder</div></td><td>14</td><td><span class="chip">Imported</span></td></tr>
+        <tr><td class="mono">~/oss/**</td><td><div class="row"><div class="av g3 s20">OS</div>oss-maintainer</div></td><td>6</td><td><span class="chip br">Created</span></td></tr>
+        <tr class="fallback"><td class="mono">Everything else</td><td><div class="row"><div class="av g1 s20">RS</div>rupinder-dev <span class="chip br">★ default</span></div></td><td>23</td><td>—</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+</div>
+</body></html>
