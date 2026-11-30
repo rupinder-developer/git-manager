@@ -129,8 +129,12 @@ struct CloneView: View {
                 Text(a.label).font(.system(size: 12.5, weight: on ? .semibold : .regular))
             }
             .padding(.leading, 4).padding(.trailing, 12).padding(.vertical, 4)
-            .background(Capsule().fill(on ? Theme.raised : .clear))
-            .overlay(Capsule().strokeBorder(on ? Palette.dot(a.colorIndex) : Theme.line2, lineWidth: on ? 1.5 : 1))
+            .foregroundStyle(on ? Theme.text : Theme.text2)
+            // Selected: a filled pill. The avatar ring already carries the account colour,
+            // so the pill itself never gets a second coloured border.
+            .background(Capsule().fill(on ? Theme.hover : .clear))
+            .overlay(Capsule().strokeBorder(on ? Color(white: 0.32) : Theme.line2, lineWidth: 1))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }

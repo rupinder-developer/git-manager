@@ -38,11 +38,13 @@ struct GitManagerApp: App {
         Window("Change Default Account", id: WindowID.confirmDefault) {
             ConfirmDefaultView()
                 .environment(store)
+                .fitsWindowHeight()
                 .background(Theme.bg)
                 .background(CleanTitleBar())
                 .preferredColorScheme(.dark)
                 .trackingDockIcon()
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .defaultPosition(.center)
 
@@ -54,6 +56,7 @@ struct GitManagerApp: App {
                 .preferredColorScheme(.dark)
                 .trackingDockIcon()
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         .defaultPosition(.center)
 
@@ -61,6 +64,15 @@ struct GitManagerApp: App {
             MenuBarView().environment(store).background(Theme.bg).preferredColorScheme(.dark)
         }
         .windowResizability(.contentSize)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates…") {
+                    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                    Task { await Updater.shared.check() }
+                }
+                .disabled(!Updater.shared.isSupported)
+            }
+        }
 
         Settings {
             SettingsView()
@@ -93,6 +105,11 @@ enum Prefs {
     static let showDockIcon = "showDockIcon"
     /// Quitting from the Dock (or ⌘Q) just closes the windows; the menu bar icon keeps running.
     static let keepRunningInBackground = "keepRunningInBackground"
+    /// Look for a new version on GitHub once a day.
+    static let autoCheckUpdates = "autoCheckUpdates"
+    /// Download and install new versions without asking (only while no window is open).
+    static let autoInstallUpdates = "autoInstallUpdates"
+    static let lastUpdateCheck = "lastUpdateCheck"
 
     static func bool(_ key: String, default value: Bool = true) -> Bool {
         UserDefaults.standard.object(forKey: key) as? Bool ?? value
@@ -119,6 +136,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         Task { @MainActor in await store.checkEmails() }
+        guard !Demo.isOn else { return }
+        // `GitManager --update-now`: check, download and install straight away (for testing releases).
+        if CommandLine.arguments.contains("--update-now") {
+            Task { @MainActor in
+                let updater = Updater.shared
+                await updater.check()
+                print("Update check: \(updater.state)")
+                if updater.pendingRelease != nil { await updater.installNow() }
+                print("Update result: \(updater.state)")
+            }
+        } else {
+            Updater.shared.start()
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

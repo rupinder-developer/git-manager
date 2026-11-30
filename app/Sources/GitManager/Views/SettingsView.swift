@@ -6,6 +6,8 @@ struct SettingsView: View {
     @AppStorage(Prefs.showMenuBarIcon) private var showMenuBarIcon = true
     @AppStorage(Prefs.showDockIcon) private var showDockIcon = true
     @AppStorage(Prefs.keepRunningInBackground) private var keepRunningInBackground = true
+    @AppStorage(Prefs.autoCheckUpdates) private var autoCheckUpdates = true
+    @AppStorage(Prefs.autoInstallUpdates) private var autoInstallUpdates = true
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var error: String?
 
@@ -67,6 +69,19 @@ struct SettingsView: View {
                     }
                 }
             }
+            Section {
+                Toggle("Check for updates automatically", isOn: $autoCheckUpdates)
+                Toggle("Install updates automatically", isOn: $autoInstallUpdates)
+                    .disabled(!autoCheckUpdates)
+                UpdateStatusRow()
+            } header: {
+                Text("Updates")
+            } footer: {
+                Text(autoCheckUpdates && autoInstallUpdates
+                     ? "New versions install in the background while no Git Manager window is open, then it restarts by itself."
+                     : "New versions come from GitHub and are checked to be signed by Git Manager's developer before they install.")
+                    .foregroundStyle(.secondary)
+            }
             Section("About") {
                 LabeledContent("Version", value: version)
                 Link("Source code on GitHub", destination: URL(string: "https://github.com/rupinder-developer/git-manager")!)
@@ -77,5 +92,55 @@ struct SettingsView: View {
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
         .activatesApp()
+    }
+}
+
+/// "Up to date · checked 2 hours ago   [Check Now]" or "Version 1.1.0 is available   [Install and Restart]".
+struct UpdateStatusRow: View {
+    private var updater: Updater { Updater.shared }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                if let detail { Text(detail).font(.system(size: 11.5)).foregroundStyle(.secondary) }
+            }
+            Spacer()
+            switch updater.state {
+            case .checking, .downloading, .installing:
+                ProgressView().controlSize(.small)
+            case .available, .ready:
+                if let release = updater.pendingRelease {
+                    Link("What's new", destination: release.pageURL).font(.system(size: 12))
+                }
+                Button("Install and Restart") { Task { await updater.installNow() } }
+            default:
+                Button("Check Now") { Task { await updater.check() } }
+                    .disabled(!updater.isSupported)
+            }
+        }
+    }
+
+    private var title: String {
+        switch updater.state {
+        case .checking: "Checking for updates…"
+        case .available(let r): "Version \(r.version) is available"
+        case .downloading(let r): "Downloading version \(r.version)…"
+        case .ready(let r): "Version \(r.version) is ready to install"
+        case .installing(let r): "Installing version \(r.version)…"
+        case .failed: "Couldn't update"
+        case .upToDate, .idle: updater.isSupported ? "Git Manager is up to date" : "Updates are off in this build"
+        }
+    }
+
+    private var detail: String? {
+        switch updater.state {
+        case .failed(let message): return message
+        case .upToDate, .idle:
+            guard updater.isSupported else { return "Only the released app can update itself." }
+            guard let last = updater.lastChecked else { return nil }
+            return "Checked " + last.formatted(.relative(presentation: .named))
+        default: return nil
+        }
     }
 }

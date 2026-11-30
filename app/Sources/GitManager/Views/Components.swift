@@ -229,33 +229,51 @@ struct ChangeList: View {
     @State private var expanded = false
 
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(changes) { change in
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("\(change.file) · \(change.key)")
-                            .font(.system(size: 10.5)).foregroundStyle(.secondary)
-                            .padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 2)
-                        if let old = change.old {
-                            diffLine("−  \(old)", color: .red)
-                        }
-                        if let new = change.new {
-                            diffLine("+  \(new)", color: .green)
-                        }
+        VStack(alignment: .leading, spacing: 0) {
+            // The whole row toggles, not just the chevron.
+            Button { expanded.toggle() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 10, weight: .semibold))
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                        .frame(width: 10)
+                    Text(expanded ? "Hide technical details" : "Show technical details")
+                        .font(.system(size: 12.5))
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if expanded { details }
+        }
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(changes) { change in
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(change.file) · \(change.key)")
+                        .font(.system(size: 10.5)).foregroundStyle(.secondary)
+                        .padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 2)
+                    if let old = change.old {
+                        diffLine("−  \(old)", color: .red)
+                    }
+                    if let new = change.new {
+                        diffLine("+  \(new)", color: .green)
                     }
                 }
-                if changes.isEmpty {
-                    Text("Nothing in your Git settings needs to change.")
-                        .font(.system(size: 11.5)).foregroundStyle(.secondary).padding(10)
-                }
-                Text("A backup is saved to ~/.config/git-manager/backups before any change.")
-                    .font(.system(size: 10.5)).foregroundStyle(.tertiary).padding(10)
             }
-            .background(RoundedRectangle(cornerRadius: 9).fill(.primary.opacity(0.04)))
-            .padding(.top, 6)
-        } label: {
-            Text("Show technical details").font(.system(size: 12.5)).foregroundStyle(.secondary)
+            if changes.isEmpty {
+                Text("Nothing in your Git settings needs to change.")
+                    .font(.system(size: 11.5)).foregroundStyle(.secondary).padding(10)
+            }
+            Text("A backup is saved to ~/.config/git-manager/backups before any change.")
+                .font(.system(size: 10.5)).foregroundStyle(.tertiary).padding(10)
         }
+        .background(RoundedRectangle(cornerRadius: 9).fill(.primary.opacity(0.04)))
+        .padding(.top, 8)
     }
 
     private func diffLine(_ text: String, color: Color) -> some View {

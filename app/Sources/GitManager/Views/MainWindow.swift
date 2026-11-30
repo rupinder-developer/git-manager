@@ -88,6 +88,57 @@ struct CleanTitleBar: NSViewRepresentable {
     }
 }
 
+/// Keeps a small window exactly as tall as its content, growing or shrinking from the bottom so the
+/// title bar stays put (SwiftUI otherwise leaves the old height and the content slides under the title bar).
+private struct WindowHeightFitter: NSViewRepresentable {
+    let height: CGFloat
+
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        let height = height
+        DispatchQueue.main.async { fit(view.window, to: height) }
+    }
+
+    private func fit(_ window: NSWindow?, to height: CGFloat) {
+        guard let window, height > 0 else { return }
+        let current = window.contentRect(forFrameRect: window.frame)
+        // With a full-size content view the title bar sits inside the content area; leave room for it.
+        let titleBar = window.styleMask.contains(.fullSizeContentView)
+            ? max(0, current.height - window.contentLayoutRect.height) : 0
+        let height = height + titleBar
+        guard abs(current.height - height) > 0.5 else { return }
+        let size = NSSize(width: current.width, height: height)
+        window.contentMinSize = size
+        window.contentMaxSize = size
+        var frame = window.frameRect(forContentRect: NSRect(origin: current.origin, size: size))
+        frame.origin.y = window.frame.maxY - frame.height
+        window.setFrame(frame, display: true, animate: window.isVisible)
+    }
+}
+
+extension View {
+    /// Resizes the hosting window to this view's height whenever it changes (e.g. a section expands).
+    func fitsWindowHeight() -> some View {
+        modifier(FitsWindowHeight())
+    }
+}
+
+private struct FitsWindowHeight: ViewModifier {
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .fixedSize(horizontal: false, vertical: true)
+            .background(GeometryReader { proxy in
+                Color.clear
+                    .onAppear { height = proxy.size.height }
+                    .onChange(of: proxy.size.height) { _, new in height = new }
+            })
+            .background(WindowHeightFitter(height: height))
+    }
+}
+
 extension Notification.Name {
     static let rescanSetup = Notification.Name("GitManager.rescanSetup")
 }

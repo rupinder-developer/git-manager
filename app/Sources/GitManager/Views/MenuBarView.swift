@@ -80,6 +80,9 @@ struct MenuBarView: View {
                 open(WindowID.clone)
             }
             menuButton("Open Git Manager", shortcut: "O") { open(WindowID.main) }
+            if let release = Updater.shared.pendingRelease {
+                updateRow(release)
+            }
             Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 6).padding(.horizontal, 8)
             menuButton("Quit", shortcut: "Q", secondary: true) { AppDelegate.quitForReal() }
         }
@@ -116,6 +119,25 @@ struct MenuBarView: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(isDefault ? Theme.raised : (isHovered ? Theme.surface : .clear)))
         .contentShape(Rectangle())
         .onHover { hovered = $0 ? account.id : (hovered == account.id ? nil : hovered) }
+    }
+
+    private func updateRow(_ release: AppRelease) -> some View {
+        Button {
+            Task { await Updater.shared.installNow() }
+        } label: {
+            HStack(spacing: 8) {
+                Circle().fill(Theme.good).frame(width: 6, height: 6)
+                Text("Update to \(release.version) and restart")
+                Spacer()
+                if case .downloading = Updater.shared.state { ProgressView().controlSize(.mini) }
+                if case .installing = Updater.shared.state { ProgressView().controlSize(.mini) }
+            }
+            .font(.system(size: 13))
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(MenuRowStyle())
     }
 
     private func menuButton(_ title: String, shortcut: Character, secondary: Bool = false, action: @escaping () -> Void) -> some View {
