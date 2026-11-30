@@ -8,7 +8,7 @@
 # Needs, once per Mac (both live in the login Keychain):
 #   - a "Developer ID Application" certificate with its private key
 #       check: security find-identity -v -p codesigning
-#   - a notarytool profile (default name "pocket-album"; set NOTARY_PROFILE to use another)
+#   - a notarytool profile (default name "app-builder"; set NOTARY_PROFILE to use another)
 #       create: xcrun notarytool store-credentials <name> --apple-id <apple id> --team-id <team id>
 #
 set -euo pipefail
@@ -16,7 +16,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 IDENTITY="${SIGN_IDENTITY:-Developer ID Application: Rupinder Singh (5945K5HJH8)}"
-PROFILE="${NOTARY_PROFILE:-pocket-album}"
+PROFILE="${NOTARY_PROFILE:-app-builder}"
 PUBLISH=0
 NEW_VERSION=""
 for arg in "$@"; do
