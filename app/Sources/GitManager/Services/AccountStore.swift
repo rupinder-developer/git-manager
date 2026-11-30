@@ -18,6 +18,8 @@ final class AccountStore {
 
     private(set) var accounts: [Account] = []
     private(set) var folderRules: [FolderRule] = []
+    private(set) var hostRules: [HostRule] = []
+    private(set) var globalKey: String?
     private(set) var globalEmail: String?
     private(set) var globalName: String?
     private(set) var issues: [EmailIssue] = []
@@ -46,6 +48,7 @@ final class AccountStore {
         if Demo.isOn {
             accounts = Demo.accounts
             folderRules = Demo.rules
+            hostRules = Demo.hostRules
             globalEmail = Demo.personal.email
             globalName = Demo.personal.name
             hasOnboarded = Demo.screen != "welcome"
@@ -78,13 +81,27 @@ final class AccountStore {
         globalEmail = GitConfig.global("user.email")
         globalName = GitConfig.global("user.name")
         folderRules = GitConfig.folderRules().filter(\.isGitDirRule)
+        hostRules = GitConfig.hostRules()
+        globalKey = GitConfig.keyPath(fromSSHCommand: GitConfig.global("core.sshCommand"))
     }
 
     // MARK: Queries
 
     var defaultAccount: Account? {
         guard let email = globalEmail?.lowercased() else { return nil }
-        return accounts.first { $0.email.lowercased() == email }
+        let matches = accounts.filter { $0.email.lowercased() == email }
+        // The same email is often used on several services: the global SSH key decides.
+        if matches.count > 1, let key = globalKey,
+           let byKey = matches.first(where: { $0.keyPath.map(Shell.expand) == key }) { return byKey }
+        return matches.first
+    }
+
+    /// True when accounts live on more than one server, so the UI names the service next to each one.
+    var usesSeveralServices: Bool { Set(accounts.map(\.host)).count > 1 }
+
+    /// "jane-codes" or "jane-codes · GitLab"
+    func subtitle(_ account: Account) -> String {
+        usesSeveralServices || account.kind != .github ? "\(account.username) · \(account.service)" : account.username
     }
 
     func isDefault(_ account: Account) -> Bool { defaultAccount?.id == account.id }
@@ -94,6 +111,17 @@ final class AccountStore {
     func folders(for account: Account) -> [String] {
         guard let file = account.configFile else { return [] }
         return folderRules.filter { Shell.expand($0.path) == Shell.expand(file) }.map(\.folder)
+    }
+
+    /// The server whose repos all use this account (outside its folders), if any.
+    func servedHost(for account: Account) -> String? {
+        guard let file = account.configFile.map(Shell.expand) else { return nil }
+        return hostRules.first { Shell.expand($0.path) == file && $0.host == account.host }?.host
+    }
+
+    /// Accounts on the same server as `account` that aren't the default (so they could serve the host).
+    func canServeHost(_ account: Account) -> Bool {
+        defaultAccount?.host != account.host && servedHost(for: account) == nil
     }
 
     func issues(for account: Account) -> [EmailIssue] { issues.filter { $0.accountID == account.id } }
@@ -119,7 +147,7 @@ final class AccountStore {
     // MARK: Accounts
 
     func importAccounts(_ found: [ScanResult.Found]) {
-        for item in found where !accounts.contains(where: { $0.username.lowercased() == item.account.username.lowercased() }) {
+        for item in found where !accounts.contains(where: { $0.isSame(as: item.account) }) {
             var account = item.account
             account.colorIndex = accounts.count
             accounts.append(account)
@@ -128,6 +156,10 @@ final class AccountStore {
         selectedID = selectedID ?? accounts.first?.id
         save()
         refresh()
+        if !Demo.isOn {
+            GitConfig.backup([GitConfig.globalFile])
+            try? syncHostRules()
+        }
         Task { await checkEmails() }
     }
 
@@ -142,6 +174,8 @@ final class AccountStore {
         // If nothing is the default yet, the first account becomes it (no existing identity is overwritten).
         if globalEmail == nil { try applyDefault(account) }
         refresh()
+        GitConfig.backup([GitConfig.globalFile])
+        try syncHostRules()
     }
 
     func update(_ account: Account) throws {
@@ -158,6 +192,13 @@ final class AccountStore {
         refresh()
     }
 
+    /// Saves app-only details (like an avatar) without touching Git settings.
+    func updateQuietly(_ account: Account) {
+        guard let i = accounts.firstIndex(where: { $0.id == account.id }) else { return }
+        accounts[i] = account
+        save()
+    }
+
     func remove(_ account: Account, removeFolderRules: Bool) throws {
         if removeFolderRules {
             GitConfig.backup()
@@ -165,12 +206,16 @@ final class AccountStore {
                 try GitConfig.removeFolderRule(rule)
             }
         }
-        Keychain.deleteToken(for: account.username)
+        Keychain.deleteToken(for: account.keychainKey)
+        if let file = account.configFile.map(Shell.expand) {
+            for rule in hostRules where Shell.expand(rule.path) == file { GitConfig.removeHostRule(rule) }
+        }
         accounts.removeAll { $0.id == account.id }
         issues.removeAll { $0.accountID == account.id }
         if selectedID == account.id { selectedID = accounts.first?.id }
         save()
         refresh()
+        try? syncHostRules()
     }
 
     // MARK: Default account
@@ -199,6 +244,14 @@ final class AccountStore {
                 changes.append(.init(file: Shell.abbreviate(cfg), key: "core.sshCommand", old: nil, new: ssh))
             }
         }
+        let plan = hostRulePlan(defaultHost: account.host)
+        for rule in plan.remove where rule.pattern.hasPrefix("git@") {
+            changes.append(.init(file: file, key: "\(rule.host ?? "") repos", old: Shell.abbreviate(rule.path), new: nil))
+        }
+        for other in plan.add {
+            changes.append(.init(file: file, key: "\(other.host) repos", old: nil,
+                                 new: "\(other.label) (\(Shell.abbreviate(other.configFile ?? configPath(for: other))))"))
+        }
         return changes
     }
 
@@ -208,6 +261,7 @@ final class AccountStore {
         GitConfig.backup(files)
         try applyDefault(account)
         refresh()
+        try syncHostRules()
         Task { await checkEmails() }
     }
 
@@ -239,15 +293,7 @@ final class AccountStore {
         if Demo.isOn { throw AppError.message("Demo mode: nothing on this Mac is changed.") }
         guard var account = self.account(account.id) else { return }
         GitConfig.backup()
-        if account.configFile == nil {
-            try? FileManager.default.createDirectory(atPath: GitConfig.appConfigDir, withIntermediateDirectories: true)
-            var path = GitConfig.appConfigDir + "/\(account.slug).gitconfig"
-            var n = 2
-            while FileManager.default.fileExists(atPath: path) { path = GitConfig.appConfigDir + "/\(account.slug)-\(n).gitconfig"; n += 1 }
-            account.configFile = path
-            if let i = accounts.firstIndex(where: { $0.id == account.id }) { accounts[i] = account }
-            save()
-        }
+        account = ensureConfigFile(account)
         try writeAccountConfig(account, to: account.configFile!)
         // Replace any existing rule for the same folder (one folder, one account).
         let target = Shell.expand(folder)
@@ -255,6 +301,27 @@ final class AccountStore {
         try GitConfig.addFolderRule(folder: folder, configPath: account.configFile!)
         refresh()
         Task { await checkEmails() }
+    }
+
+    /// Where an account's own config file goes when it doesn't have one yet.
+    private func configPath(for account: Account) -> String {
+        var path = GitConfig.appConfigDir + "/\(account.slug).gitconfig"
+        var n = 2
+        let taken = Set(accounts.filter { $0.id != account.id }.compactMap { $0.configFile.map(Shell.expand) })
+        while FileManager.default.fileExists(atPath: path) || taken.contains(path) {
+            path = GitConfig.appConfigDir + "/\(account.slug)-\(n).gitconfig"; n += 1
+        }
+        return path
+    }
+
+    private func ensureConfigFile(_ account: Account) -> Account {
+        guard account.configFile == nil else { return account }
+        var account = account
+        try? FileManager.default.createDirectory(atPath: GitConfig.appConfigDir, withIntermediateDirectories: true)
+        account.configFile = configPath(for: account)
+        if let i = accounts.firstIndex(where: { $0.id == account.id }) { accounts[i] = account }
+        save()
+        return account
     }
 
     func removeFolder(_ folder: String, from account: Account) throws {
@@ -265,6 +332,69 @@ final class AccountStore {
         }
         refresh()
         issues.removeAll { $0.accountID == account.id && $0.repo.hasPrefix(Shell.expand(folder)) }
+    }
+
+    // MARK: Servers (host rules)
+
+    /// Rules Git Manager owns: they point at an account's config file or live in the app's folder.
+    private func isOurs(_ rule: HostRule) -> Bool {
+        let path = Shell.expand(rule.path)
+        return path.hasPrefix(GitConfig.appConfigDir + "/") || accounts.contains { $0.configFile.map(Shell.expand) == path }
+    }
+
+    private func owner(of rule: HostRule) -> Account? {
+        accounts.first { $0.configFile.map(Shell.expand) == Shell.expand(rule.path) }
+    }
+
+    /// Every server other than the default account's gets one account for all of its repos, so a
+    /// GitLab repo never tries to push with your GitHub key.
+    func hostRulePlan(defaultHost: String?) -> (add: [Account], remove: [HostRule]) {
+        let ours = hostRules.filter(isOurs)
+        var remove: [HostRule] = []
+        var add: [Account] = []
+        for rule in ours {
+            guard let host = rule.host, host != defaultHost, let owner = owner(of: rule), owner.host == host else {
+                remove.append(rule); continue
+            }
+        }
+        var hosts: [String] = []
+        for a in accounts where a.host != defaultHost && !hosts.contains(a.host) { hosts.append(a.host) }
+        for host in hosts {
+            let current = ours.filter { $0.host == host && !remove.contains($0) }
+            let owners = Set(current.compactMap { owner(of: $0)?.id })
+            if owners.count == 1, Set(current.map(\.pattern)) == Set(HostRule.patterns(for: host)) { continue }
+            remove += current
+            let candidates = accounts.filter { $0.host == host }
+            let pick = current.compactMap(owner(of:)).first ?? candidates.first { $0.keyPath != nil } ?? candidates.first
+            if let pick { add.append(pick) }
+        }
+        return (add, remove)
+    }
+
+    func syncHostRules() throws {
+        if Demo.isOn { return }
+        refresh()
+        let plan = hostRulePlan(defaultHost: defaultAccount?.host)
+        guard !plan.add.isEmpty || !plan.remove.isEmpty else { return }
+        for rule in plan.remove { GitConfig.removeHostRule(rule) }
+        for candidate in plan.add {
+            let account = ensureConfigFile(candidate)
+            try writeAccountConfig(account, to: account.configFile!)
+            try GitConfig.addHostRule(host: account.host, configPath: account.configFile!)
+        }
+        refresh()
+    }
+
+    /// "Use for all gitlab.com repos": moves the server's rule to this account.
+    func serveHost(with account: Account) throws {
+        if Demo.isOn { throw AppError.message("Demo mode: nothing on this Mac is changed.") }
+        GitConfig.backup()
+        for rule in hostRules where rule.host == account.host && isOurs(rule) { GitConfig.removeHostRule(rule) }
+        let account = ensureConfigFile(account)
+        try writeAccountConfig(account, to: account.configFile!)
+        try GitConfig.addHostRule(host: account.host, configPath: account.configFile!)
+        refresh()
+        Task { await checkEmails() }
     }
 
     // MARK: Wrong email check
@@ -323,7 +453,7 @@ final class AccountStore {
             let r = Shell.git(["clone", sshURL, destination], env: env, timeout: 900)
             guard r.ok else {
                 let detail = r.err.contains("Repository not found") || r.err.contains("Permission denied")
-                    ? "GitHub says \(account.username) can't access this repo." : r.err
+                    ? "\(account.service) says \(account.username) can't access this repo." : r.err
                 throw AppError.command("Clone", detail)
             }
             // Outside the account's folders, pin the identity in the repo itself.

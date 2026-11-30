@@ -112,4 +112,49 @@ final class IntegrationTests: XCTestCase {
         let dir = try XCTUnwrap(GitConfig.backup())
         XCTAssertTrue(FileManager.default.fileExists(atPath: dir + "/.gitconfig"))
     }
+
+    func testHostRulesPickTheRightIdentity() throws {
+        try GitConfig.setGlobal("user.email", personal.email)
+        let workConfig = GitConfig.appConfigDir + "/work.gitconfig"
+        let gitlabConfig = GitConfig.appConfigDir + "/gitlab.gitconfig"
+        try? FileManager.default.createDirectory(atPath: GitConfig.appConfigDir, withIntermediateDirectories: true)
+        try GitConfig.setFile(workConfig, "user.email", work.email)
+        try GitConfig.setFile(gitlabConfig, "user.email", "me@gitlab.dev")
+        try GitConfig.setFile(gitlabConfig, "core.sshCommand", GitConfig.sshCommand(forKey: "~/.ssh/id_gitlab"))
+
+        // Folder rule first, host rule added later: the host rule must still go *before* it.
+        try GitConfig.addFolderRule(folder: "~/work", configPath: workConfig)
+        try GitConfig.addHostRule(host: "gitlab.com", configPath: gitlabConfig)
+        XCTAssertEqual(Set(GitConfig.hostRules().compactMap(\.host)), ["gitlab.com"])
+        XCTAssertEqual(GitConfig.hostRules().count, 4)
+        XCTAssertEqual(GitConfig.folderRules().filter(\.isGitDirRule).count, 1, "host rules aren't folder rules")
+
+        func repo(_ path: String, _ remote: String) -> String {
+            let dir = makeRepo(path, localEmail: nil, commits: [])
+            Shell.git(["remote", "add", "origin", remote], cwd: dir)
+            return dir
+        }
+        XCTAssertEqual(GitConfig.repo(repo("~/code/a", "git@gitlab.com:grp/sub/a.git"), "user.email"), "me@gitlab.dev")
+        XCTAssertEqual(GitConfig.repo(repo("~/code/b", "https://gitlab.com/grp/b"), "user.email"), "me@gitlab.dev")
+        XCTAssertEqual(GitConfig.repo(repo("~/code/c", "ssh://git@gitlab.com/grp/c.git"), "user.email"), "me@gitlab.dev")
+        XCTAssertEqual(GitConfig.repo(repo("~/code/d", "git@github.com:me/d.git"), "user.email"), personal.email)
+        XCTAssertEqual(GitConfig.repo(repo("~/work/e", "git@gitlab.com:acme/e.git"), "user.email"), work.email, "folders beat servers")
+        let gl = GitConfig.repo(Shell.expand("~/code/a"), "core.sshCommand") ?? ""
+        XCTAssertTrue(gl.contains("id_gitlab"))
+
+        for rule in GitConfig.hostRules() { GitConfig.removeHostRule(rule) }
+        XCTAssertTrue(GitConfig.hostRules().isEmpty)
+        XCTAssertEqual(GitConfig.repo(Shell.expand("~/code/a"), "user.email"), personal.email)
+        XCTAssertFalse((try String(contentsOfFile: GitConfig.globalFile, encoding: .utf8)).contains("hasconfig"))
+    }
+
+    func testHostRuleKeepsSymlinkedGitconfig() throws {
+        let real = Shell.expand("~/dotfiles/gitconfig")
+        try FileManager.default.createDirectory(atPath: Shell.expand("~/dotfiles"), withIntermediateDirectories: true)
+        try "[user]\n\temail = a@b.c\n".write(toFile: real, atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(atPath: GitConfig.globalFile, withDestinationPath: real)
+        try GitConfig.addHostRule(host: "codeberg.org", configPath: "~/.config/git-manager/cb.gitconfig")
+        XCTAssertNotNil(try? FileManager.default.destinationOfSymbolicLink(atPath: GitConfig.globalFile))
+        XCTAssertTrue(try String(contentsOfFile: real, encoding: .utf8).contains("codeberg.org"))
+    }
 }

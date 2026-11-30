@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><title>4 · Black mono</title><style>
+*{box-sizing:border-box}
+body{margin:0;width:1360px;height:880px;position:relative;background:#000;color:#fff;font:13px/1.4 -apple-system,"SF Pro Text",sans-serif;-webkit-font-smoothing:antialiased}
+.win{position:absolute;left:56px;top:48px;width:1000px;height:680px;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 40px 120px -30px rgba(255,255,255,.06)}
+.lights{display:flex;gap:8px}.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.mono{font-family:ui-monospace,"SF Mono",monospace}
+.mbar{position:absolute;left:1010px;top:92px;width:300px;height:22px;display:flex;justify-content:flex-end;gap:14px;align-items:center;font-size:12px;font-weight:500;color:#ddd}
+.mbar b{background:rgba(255,255,255,.16);padding:2px 8px;border-radius:5px}
+.label{position:absolute;left:56px;bottom:40px;font:600 15px/1.4 -apple-system,"SF Pro Text",sans-serif;color:#fff}.label span{font-weight:400;color:#8a8a8a;margin-left:8px}
+
+.side{position:absolute;left:0;top:0;bottom:0;width:220px;border-right:1px solid #1a1a1a;padding:16px 12px;display:flex;flex-direction:column}
+.side .lights{padding:0 6px 26px}
+.acc{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:#8a8a8a;font-weight:500}
+.acc i{width:8px;height:8px;border-radius:50%}
+.acc.on{background:#111;color:#fff}
+.acc .e{margin-left:auto;font-size:11px;color:#555}
+.side .b{margin-top:auto;color:#666;padding:8px 10px}
+.main{position:absolute;left:220px;right:0;top:0;bottom:0;padding:70px 56px}
+.eyebrow{font-size:12px;color:#666;display:flex;gap:8px;align-items:center}.eyebrow i{width:8px;height:8px;border-radius:50%;background:#0ea5e9}
+h1{font-size:54px;letter-spacing:-.045em;margin:8px 0 0;font-weight:700}
+.who{color:#8a8a8a;font-size:15px;margin-top:4px}
+.acts{display:flex;gap:10px;margin-top:26px}
+.btn{height:34px;padding:0 16px;border-radius:99px;display:flex;align-items:center;font-weight:600;border:1px solid #2a2a2a;color:#ddd}
+.btn.p{background:#fff;color:#000;border-color:#fff}
+.alert{margin-top:28px;display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #1a1a1a;border-bottom:1px solid #1a1a1a;color:#fbbf24}
+.alert span{color:#8a8a8a}.alert b{margin-left:auto;color:#fff}
+.rows{margin-top:10px}
+.r{display:flex;padding:16px 0;border-bottom:1px solid #141414;font-size:14px}
+.r .k{width:150px;color:#666}.r .v{color:#eee}.r .s{margin-left:auto;color:#4ade80;font-size:12.5px}
+.menu{position:absolute;left:1010px;top:120px;width:300px;border-radius:12px;padding:6px;background:#0a0a0a;box-shadow:0 0 0 1px #222,0 30px 80px rgba(0,0,0,.9)}
+.mi{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:#8a8a8a;font-weight:500}
+.mi i{width:8px;height:8px;border-radius:50%}.mi.on{background:#161616;color:#fff}.mi .ck{margin-left:auto;color:#fff}
+.mi small{margin-left:6px;color:#555;font-weight:400}
+.sep{height:1px;background:#1a1a1a;margin:5px 8px}.ma{display:flex;justify-content:space-between;padding:7px 10px;color:#ccc}.ma span{color:#555}
+
+</style></head><body><div class="win"><aside class="side"><div class="lights"><i></i><i></i><i></i></div><div class="acc"><i style="background:#8b5cf6"></i>Personal<span class="e">default</span></div><div class="acc on"><i style="background:#0ea5e9"></i>Work<span class="e"></span></div><div class="acc"><i style="background:#f59e0b"></i>Open source<span class="e"></span></div><div class="acc"><i style="background:#ec4899"></i>Client<span class="e"></span></div><div class="b">＋ Add account</div></aside>
+<section class="main"><div class="eyebrow"><i></i>GitHub · Connected</div><h1>Work</h1><div class="who">jane-acme</div>
+<div class="acts"><div class="btn p">Clone a repo</div><div class="btn">Make default</div><div class="btn">Edit</div></div>
+<div class="alert">●<span>billing has 2 commits with jane@hey.dev</span><b>Fix →</b></div>
+<div class="rows"><div class="r"><span class="k">Commits as</span><span class="v">Jane Appleseed · jane@acme.com</span></div>
+<div class="r"><span class="k">SSH key</span><span class="v mono">id_ed25519_work</span><span class="s">Working</span></div>
+<div class="r"><span class="k">Used in</span><span class="v mono">~/work</span><span class="s" style="color:#666">12 repos</span></div>
+<div class="r"><span class="k">Sign-in</span><span class="v">Signed in to GitHub</span></div></div></section></div>
+<div class="menu"><div class="mi on"><i style="background:#8b5cf6"></i>Personal<small>GitHub</small><span class=ck>✓</span></div><div class="mi"><i style="background:#0ea5e9"></i>Work<small>GitHub</small></div><div class="mi"><i style="background:#f59e0b"></i>Open source<small>GitHub</small></div><div class="mi"><i style="background:#ec4899"></i>Client<small>GitLab</small></div><div class="sep"></div><div class="ma">Clone a repo…<span>⌘C</span></div><div class="ma">Open Git Manager<span>⌘O</span></div></div>
+<div class="mbar"><span>⌁</span><b>⑂ Personal</b><span>Wi‑Fi</span><span>Mon 9:41</span></div>
+<div class="label">4 · Black, mono<span>Pure black, white type, one coloured dot per account. Like Vercel or Linear: quiet and confident.</span></div></body></html>

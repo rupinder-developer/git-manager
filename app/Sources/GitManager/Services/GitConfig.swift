@@ -18,6 +18,31 @@ struct FolderRule: Hashable {
     var isGitDirRule: Bool { condition.hasPrefix("gitdir") }
 }
 
+/// An `[includeIf "hasconfig:remote.*.url:…"]` rule: repos whose remote is on `host` load `path`.
+/// Git Manager writes one per pattern (SSH, ssh://, https) so every way of cloning is covered.
+struct HostRule: Hashable {
+    var pattern: String     // e.g. "git@gitlab.com:*/**"
+    var path: String
+
+    static let prefix = "hasconfig:remote.*.url:"
+
+    var condition: String { HostRule.prefix + pattern }
+
+    /// The server this pattern matches, e.g. "gitlab.com".
+    var host: String? {
+        var p = pattern.lowercased()
+        for scheme in ["ssh://", "https://", "http://"] where p.hasPrefix(scheme) { p = String(p.dropFirst(scheme.count)) }
+        if let at = p.firstIndex(of: "@") { p = String(p[p.index(after: at)...]) }
+        let end = p.firstIndex { $0 == ":" || $0 == "/" } ?? p.endIndex
+        let host = String(p[..<end])
+        return host.isEmpty || host.contains("*") ? nil : host
+    }
+
+    static func patterns(for host: String) -> [String] {
+        ["git@\(host):*/**", "ssh://git@\(host)/**", "https://\(host)/**", "https://*@\(host)/**"]
+    }
+}
+
 /// Reads and writes Git configuration through the `git config` command, so formatting and comments are preserved.
 enum GitConfig {
     static var globalFile: String { Shell.home + "/.gitconfig" }
@@ -53,6 +78,49 @@ enum GitConfig {
             let condition = String(key.dropFirst("includeif.".count).dropLast(".path".count))
             return FolderRule(condition: condition, path: value)
         }
+    }
+
+    static func hostRules() -> [HostRule] {
+        let r = Shell.git(["config", "--global", "--get-regexp", #"^includeif\.hasconfig:remote\..*\.path$"#])
+        guard r.ok else { return [] }
+        return r.out.split(separator: "\n").map(String.init).compactMap { (line: String) -> HostRule? in
+            guard let space = line.firstIndex(of: " ") else { return nil }
+            let key = String(line[..<space])
+            let value = String(line[line.index(after: space)...])
+            let condition = String(key.dropFirst("includeif.".count).dropLast(".path".count))
+            guard condition.lowercased().hasPrefix(HostRule.prefix) else { return nil }
+            return HostRule(pattern: String(condition.dropFirst(HostRule.prefix.count)), path: value)
+        }
+    }
+
+    /// Adds rules so every repo whose remote is on `host` uses `configPath`.
+    ///
+    /// Written *before* any folder (`gitdir:`) rules: in Git the last matching include wins,
+    /// so a folder rule still beats a host rule.
+    static func addHostRule(host: String, configPath: String) throws {
+        let path = Shell.abbreviate(configPath)
+        let block = HostRule.patterns(for: host).map { "[includeIf \"\(HostRule.prefix)\($0)\"]\n\tpath = \(path)\n" }.joined()
+        // Follow a symlinked ~/.gitconfig (dotfiles repos) instead of replacing the link.
+        let file = URL(fileURLWithPath: globalFile).resolvingSymlinksInPath().path
+        let text = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
+        var lines = text.components(separatedBy: "\n")
+        if let i = lines.firstIndex(where: { line in
+            let l = line.trimmingCharacters(in: .whitespaces).lowercased()
+            return l.hasPrefix("[includeif \"gitdir")
+        }) {
+            lines.insert(contentsOf: block.split(separator: "\n", omittingEmptySubsequences: false).dropLast().map(String.init), at: i)
+            try lines.joined(separator: "\n").write(toFile: file, atomically: true, encoding: .utf8)
+        } else {
+            let sep = text.isEmpty || text.hasSuffix("\n") ? "" : "\n"
+            try (text + sep + block).write(toFile: file, atomically: true, encoding: .utf8)
+        }
+        // Make sure Git can still read the file.
+        let check = Shell.git(["config", "--global", "--list"])
+        guard check.ok else { throw AppError.command("git config", check.err) }
+    }
+
+    static func removeHostRule(_ rule: HostRule) {
+        Shell.git(["config", "--global", "--remove-section", "includeIf.\(rule.condition)"])
     }
 
     static func addFolderRule(folder: String, configPath: String) throws {

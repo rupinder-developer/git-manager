@@ -1,0 +1,83 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Direction 3 · Midnight</title>
+<style>
+:root{--ink:#f2f2f8;--ink2:#a0a0b8;--ink3:#64647c;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.12);--acc:#7c7cff}
+*{box-sizing:border-box}body{margin:0;font:13px/1.4 -apple-system,"SF Pro Text",sans-serif;color:var(--ink);background:radial-gradient(900px 500px at 20% 0%,#2a2470,transparent),radial-gradient(700px 500px at 90% 100%,#5b1d55,transparent),#07070d;-webkit-font-smoothing:antialiased;width:1360px;height:880px;position:relative}
+.win{position:absolute;left:56px;top:48px;width:1000px;height:680px;border-radius:14px;overflow:hidden;display:flex;background:#0d0d16;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 40px 100px -20px rgba(0,0,0,.8)}
+.side{width:232px;padding:14px 10px;display:flex;flex-direction:column;background:rgba(255,255,255,.025);border-right:1px solid var(--line)}
+.lights{display:flex;gap:8px;padding:2px 6px 16px}.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.search{display:flex;align-items:center;gap:8px;height:30px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:0 10px;color:var(--ink3);margin:0 2px 16px}
+.search kbd{margin-left:auto;font:11px -apple-system;color:var(--ink3);border:1px solid var(--line2);border-radius:4px;padding:0 4px}
+.sh{font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--ink3);padding:0 10px 8px}
+.acc{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;margin-bottom:2px;color:var(--ink2)}
+.acc.on{background:rgba(124,124,255,.14);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(124,124,255,.3)}
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.acc .av{width:28px;height:28px;font-size:11px}
+.acc b{font-weight:600;display:block;color:var(--ink)}.acc small{font-size:11px;color:var(--ink3)}
+.acc .end{margin-left:auto}
+.side .bottom{margin-top:auto;color:var(--ink3);padding:8px 10px;display:flex;justify-content:space-between}
+.main{flex:1;position:relative;overflow:hidden;padding:30px 40px}
+.glow{position:absolute;left:-60px;top:-200px;width:620px;height:460px;background:radial-gradient(closest-side,rgba(14,165,233,.35),transparent);pointer-events:none}
+.head{position:relative;display:flex;align-items:center;gap:18px}
+.head .av{width:66px;height:66px;font-size:24px;box-shadow:0 0 0 3px #0d0d16,0 0 0 4.5px rgba(56,189,248,.8),0 10px 40px rgba(56,189,248,.5)}
+.head h1{margin:0;font-size:28px;letter-spacing:-.025em}
+.sub{color:var(--ink2);margin-top:3px;display:flex;gap:8px;align-items:center}
+.svc{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+.live{margin-left:auto;font-size:12px;font-weight:600;color:#4ade80;display:flex;gap:6px;align-items:center}
+.live i{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80}
+.acts{position:relative;display:flex;gap:8px;margin-top:20px}
+.btn{height:32px;padding:0 14px;border-radius:9px;display:flex;align-items:center;font-weight:600;background:rgba(255,255,255,.06);border:1px solid var(--line2);color:var(--ink)}
+.btn.p{background:linear-gradient(180deg,#7c7cff,#5b5bf6);border-color:transparent;box-shadow:0 8px 24px -8px rgba(91,91,246,.9)}
+.alert{position:relative;display:flex;align-items:center;gap:12px;margin-top:20px;padding:12px 14px;border-radius:12px;background:rgba(249,115,22,.08);border:1px solid rgba(249,115,22,.35)}
+.alert .ic{width:26px;height:26px;border-radius:8px;background:#f97316;color:#111;display:grid;place-items:center;font-weight:800}
+.alert span{color:var(--ink2);font-size:12px;display:block}.alert .fix{margin-left:auto;font-weight:700;color:#fb923c}
+.grid{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.card{border-radius:14px;padding:16px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+.card h4{margin:0 0 10px;font-size:10.5px;letter-spacing:.08em;color:var(--ink3);font-weight:700}
+.card b{display:block;font-size:14px}.card small{color:var(--ink2)}
+.mono{font-family:ui-monospace,"SF Mono",monospace;font-size:12.5px}
+.g{color:#4ade80}.link{color:#a5a5ff;font-weight:600}
+.menu{position:absolute;left:1010px;top:120px;width:300px;border-radius:14px;padding:6px;background:rgba(22,22,34,.92);box-shadow:0 0 0 1px rgba(255,255,255,.1),0 30px 70px -10px rgba(0,0,0,.8)}
+.menu .h{font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--ink3);padding:8px 10px}
+.mi{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:9px}
+.mi .av{width:28px;height:28px;font-size:11px}.mi b{display:block}.mi small{color:var(--ink3);font-size:11px}
+.mi.d{background:rgba(124,124,255,.14);box-shadow:inset 0 0 0 1px rgba(124,124,255,.3)}.mi .ck{margin-left:auto;color:#a5a5ff}
+.sep{height:1px;background:var(--line);margin:5px 8px}
+.ma{display:flex;justify-content:space-between;padding:6px 10px}.ma span{color:var(--ink3)}
+.mbar{position:absolute;left:1010px;top:92px;width:300px;height:22px;display:flex;justify-content:flex-end;gap:14px;align-items:center;font-size:12px;font-weight:500;color:#ddd}
+.mbar b{background:rgba(255,255,255,.18);padding:2px 8px;border-radius:5px}
+.label{position:absolute;left:56px;bottom:40px;font:600 15px/1.4 -apple-system,"SF Pro Text",sans-serif;color:#eee}.label span{font-weight:400;color:#999;margin-left:8px}
+</style></head><body>
+<div class="win">
+  <aside class="side">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="search">⌕ Search or run…<kbd>⌘K</kbd></div>
+    <div class="sh">ACCOUNTS</div>
+    <div class="acc"><div class="av" style="background:linear-gradient(135deg,#a78bfa,#6366f1)">P</div><div><b>Personal</b><small>GitHub · default</small></div></div>
+    <div class="acc on"><div class="av" style="background:linear-gradient(135deg,#22d3ee,#3b82f6)">W</div><div><b>Work</b><small>GitHub</small></div><span class="end" style="color:#fb923c">●</span></div>
+    <div class="acc"><div class="av" style="background:linear-gradient(135deg,#fbbf24,#f97316)">OS</div><div><b>Open source</b><small>GitHub</small></div></div>
+    <div class="acc"><div class="av" style="background:linear-gradient(135deg,#f472b6,#db2777)">C</div><div><b>Client</b><small>GitLab</small></div></div>
+    <div class="bottom"><span>＋ Add account</span><span>⚙︎</span></div>
+  </aside>
+  <section class="main"><div class="glow"></div>
+    <div class="head"><div class="av" style="background:linear-gradient(135deg,#22d3ee,#3b82f6)">W</div><div><h1>Work</h1><div class="sub"><span class="svc">GitHub</span>jane-acme</div></div><div class="live"><i></i>Connected</div></div>
+    <div class="acts"><div class="btn p">↓ Clone a repo</div><div class="btn">Make default</div><div class="btn">Edit</div><div class="btn">⋯</div></div>
+    <div class="alert"><div class="ic">!</div><div><b>billing is using the wrong email</b><span>2 commits on this Mac use jane@hey.dev</span></div><div class="fix">Fix →</div></div>
+    <div class="grid">
+      <div class="card"><h4>COMMITS AS</h4><b>Jane Appleseed</b><small>jane@acme.com</small></div>
+      <div class="card"><h4>USED IN</h4><b class="mono">~/work</b><small>12 repos · <span class="link">+ Add folder</span></small></div>
+      <div class="card"><h4>SSH KEY</h4><b class="mono">id_ed25519_work</b><small class="g">✓ Working</small></div>
+      <div class="card"><h4>GITHUB SIGN-IN</h4><b>Signed in</b><small>Repos listed, keys uploaded</small></div>
+    </div>
+  </section>
+</div>
+<div class="mbar"><span>⌁</span><b>⑂ Personal</b><span>Wi‑Fi</span><span>Mon 9:41</span></div>
+<div class="menu"><div class="h">DEFAULT ACCOUNT</div>
+  <div class="mi d"><div class="av" style="background:linear-gradient(135deg,#a78bfa,#6366f1)">P</div><div><b>Personal</b><small>jane-codes · GitHub</small></div><span class="ck">✓</span></div>
+  <div class="mi"><div class="av" style="background:linear-gradient(135deg,#22d3ee,#3b82f6)">W</div><div><b>Work</b><small>jane-acme · GitHub</small></div></div>
+  <div class="mi"><div class="av" style="background:linear-gradient(135deg,#fbbf24,#f97316)">OS</div><div><b>Open source</b><small>jane-oss · GitHub</small></div></div>
+  <div class="mi"><div class="av" style="background:linear-gradient(135deg,#f472b6,#db2777)">C</div><div><b>Client</b><small>jane.appleseed · GitLab</small></div></div>
+  <div class="sep"></div><div class="ma">Clone a repo…<span>⌘C</span></div><div class="ma">Open Git Manager<span>⌘O</span></div>
+</div>
+<div class="label">3 · Midnight<span>Dark, glowing, matches the current website. Command bar (⌘K) for power users.</span></div>
+</body></html>

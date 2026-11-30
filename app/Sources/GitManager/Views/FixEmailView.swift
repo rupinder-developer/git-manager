@@ -27,7 +27,7 @@ struct FixEmailView: View {
                             Text(commit.subject).font(.system(size: 13)).lineLimit(1)
                             Spacer()
                             Text(commit.when).font(.system(size: 11.5)).foregroundStyle(.tertiary)
-                            Tag(text: commit.pushed ? "Already on GitHub" : "Only on this Mac", style: commit.pushed ? .warning : .neutral)
+                            Tag(text: commit.pushed ? "Already pushed" : "Only on this Mac", style: commit.pushed ? .warning : .neutral)
                         }
                         .padding(.horizontal, 14).padding(.vertical, 10)
                     }
@@ -44,14 +44,14 @@ struct FixEmailView: View {
                     }
                     .disabled(!issue.canRewrite)
                     Text(issue.canRewrite
-                         ? "Only the author email changes. Commits already on GitHub stay as they are."
+                         ? "Only the author email changes. Commits you already pushed stay as they are."
                          : "Not available: \(issue.rewriteBlocker ?? "this repo is busy").")
                         .font(.system(size: 11.5)).foregroundStyle(.secondary)
                         .padding(.leading, 20)
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.04)))
+                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface))
                 .padding(.top, 14)
             }
 
@@ -62,12 +62,12 @@ struct FixEmailView: View {
 
             HStack {
                 Button("Don't warn me for this repo") { store.ignore(issue); dismiss() }
-                    .buttonStyle(.link)
+                    .buttonStyle(.plain).foregroundStyle(Theme.text2)
                 Spacer()
                 if working { ProgressView().controlSize(.small) }
-                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(.pill)
                 Button("Fix email") { Task { await apply() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.pillPrimary)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!TypeToConfirm.matches(typed) || working)
             }
@@ -75,6 +75,7 @@ struct FixEmailView: View {
         }
         .padding(24)
         .frame(width: 540)
+        .background(Theme.bg)
     }
 
     private var lead: some View {

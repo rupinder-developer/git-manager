@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First launch (and "Scan for accounts"): finds the GitHub accounts already set up on this Mac.
+/// First launch (and "Scan for accounts"): finds the Git accounts already set up on this Mac.
 struct WelcomeView: View {
     @Environment(AccountStore.self) private var store
     var isRescan = false
@@ -12,7 +12,7 @@ struct WelcomeView: View {
 
     private var newFound: [ScanResult.Found] {
         (result?.found ?? []).filter { item in
-            !store.accounts.contains { $0.username.lowercased() == item.account.username.lowercased() }
+            !store.accounts.contains { $0.isSame(as: item.account) }
         }
     }
 
@@ -31,6 +31,7 @@ struct WelcomeView: View {
             }
             footer
         }
+        .background(Theme.bg)
         .task { await scan() }
     }
 
@@ -38,7 +39,7 @@ struct WelcomeView: View {
         VStack(spacing: 14) {
             ProgressView().controlSize(.large)
             Text("Looking at your Git setup…").font(.system(size: 17, weight: .semibold))
-            Text("Checking your SSH keys with GitHub. Nothing is changed.")
+            Text("Checking your SSH keys with GitHub, GitLab, Bitbucket and Codeberg. Nothing is changed.")
                 .font(.system(size: 13)).foregroundStyle(.secondary)
         }
         .padding(.top, 80)
@@ -74,13 +75,12 @@ struct WelcomeView: View {
     }
 
     private func badge(ok: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .fill(ok ? LinearGradient(colors: [.green.opacity(0.85), .green], startPoint: .topLeading, endPoint: .bottomTrailing)
-                     : Palette.gradient(0))
+        Circle()
+            .fill(Theme.raised)
             .frame(width: 56, height: 56)
+            .overlay(Circle().strokeBorder(Theme.line2))
             .overlay(Image(systemName: ok ? "checkmark" : "person.crop.circle.badge.plus")
-                .font(.system(size: 24, weight: .bold)).foregroundStyle(.white))
-            .shadow(color: (ok ? Color.green : Color.indigo).opacity(0.35), radius: 12, y: 6)
+                .font(.system(size: 22, weight: .semibold)).foregroundStyle(ok ? Theme.good : Theme.text))
     }
 
     private func card(_ item: ScanResult.Found) -> some View {
@@ -92,15 +92,18 @@ struct WelcomeView: View {
                 HStack(spacing: 12) {
                     Avatar(account: item.account, size: 40)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(item.account.username).font(.system(size: 13.5, weight: .semibold))
-                            .lineLimit(1).minimumScaleFactor(0.8)
-                        Text(item.account.email.isEmpty ? "email from GitHub" : item.account.email)
+                        HStack(spacing: 6) {
+                            Text(item.account.username).font(.system(size: 13.5, weight: .semibold))
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                            ServiceBadge(account: item.account)
+                        }
+                        Text(item.account.email.isEmpty ? "email filled in for you" : item.account.email)
                             .font(.system(size: 11.5)).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer()
                     Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                         .font(.system(size: 20))
-                        .foregroundStyle(isOn ? Color.accentColor : Color.secondary.opacity(0.5))
+                        .foregroundStyle(isOn ? Theme.text : Color.secondary.opacity(0.5))
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(item.notes, id: \.self) { note in
@@ -112,9 +115,9 @@ struct WelcomeView: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(nsColor: .textBackgroundColor).opacity(0.6)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(isOn ? Theme.raised : Theme.surface))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(isOn ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: isOn ? 1.5 : 1))
+                .strokeBorder(isOn ? Palette.dot(item.account.colorIndex) : Theme.line, lineWidth: isOn ? 1.5 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -123,30 +126,33 @@ struct WelcomeView: View {
     private var footer: some View {
         HStack {
             if isRescan {
-                Button("Close") { onFinish() }.keyboardShortcut(.cancelAction)
+                Button("Close") { onFinish() }.keyboardShortcut(.cancelAction).buttonStyle(.pill)
             } else {
                 Button(newFound.isEmpty ? "Add an account" : "Start fresh") {
                     store.hasOnboarded = true
                     store.save()
                     onStartFresh()
                 }
+                .buttonStyle(.pill)
             }
             Spacer()
             if result != nil {
-                Button("Scan again") { Task { await scan() } }
+                Button("Scan again") { Task { await scan() } }.buttonStyle(.pill)
                 if !newFound.isEmpty {
                     Button(selected.count == 1 ? "Use this account" : "Use these accounts") {
                         store.importAccounts(newFound.filter { selected.contains($0.id) })
                         onFinish()
                     }
                     .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.pillPrimary)
                     .disabled(selected.isEmpty)
                 }
             }
         }
         .controlSize(.large)
         .padding(.horizontal, 24).padding(.vertical, 14)
-        .background(.bar)
+        .background(Theme.bg)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
 
     private func scan() async {
@@ -154,7 +160,7 @@ struct WelcomeView: View {
         if Demo.isOn { result = Demo.scan; selected = Set(newFound.map(\.id)); return }
         let scanned = await Task.detached(priority: .userInitiated) { SetupScanner.scan() }.value
         var filled = scanned
-        filled.found = await SetupScanner.fillMissingEmails(scanned.found)
+        filled.found = await SetupScanner.fillMissingEmails(scanned.found, globalEmail: scanned.globalEmail)
         result = filled
         selected = Set(newFound.map(\.id))
     }
@@ -162,14 +168,14 @@ struct WelcomeView: View {
     private func title(_ count: Int) -> String {
         switch count {
         case 0: return isRescan ? "No new accounts found" : "Let's add your first account"
-        case 1: return "We found 1 GitHub account on this Mac"
-        default: return "We found \(count) GitHub accounts on this Mac"
+        case 1: return "We found 1 Git account on this Mac"
+        default: return "We found \(count) Git accounts on this Mac"
         }
     }
 
     private var subtitleEmpty: String {
         isRescan ? "Everything on this Mac is already in Git Manager."
-                 : "No SSH keys linked to GitHub were found. Add an account and Git Manager will set one up for you."
+                 : "No SSH keys linked to GitHub, GitLab, Bitbucket or Codeberg were found. Add an account and Git Manager will set one up for you."
     }
 
     private func skippedText(_ skipped: [ScanResult.SkippedKey]) -> String {
@@ -196,7 +202,7 @@ struct ToolsMissingView: View {
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "hammer.circle.fill")
-                .font(.system(size: 54)).foregroundStyle(Palette.gradient(1))
+                .font(.system(size: 54)).foregroundStyle(Theme.text)
             Text("Git isn't installed yet").font(.system(size: 22, weight: .bold))
             Text("Git Manager needs Apple's free Command Line Tools, which include Git and SSH.\nmacOS will download them for you. It takes a few minutes.")
                 .multilineTextAlignment(.center)

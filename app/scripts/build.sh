@@ -3,8 +3,7 @@
 #
 #   ./scripts/build.sh            # release build, ad-hoc signed (runs on this Mac)
 #   SIGN_IDENTITY="Developer ID Application: …" ./scripts/build.sh
-#
-# Optional: GITHUB_CLIENT_ID=Ov23… enables "Sign in with browser" (GitHub OAuth App with Device Flow).
+
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -39,9 +38,6 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
-if [[ -n "${GITHUB_CLIENT_ID:-}" ]]; then
-  /usr/libexec/PlistBuddy -c "Set :GitHubClientID $GITHUB_CLIENT_ID" "$APP/Contents/Info.plist"
-fi
 if [[ -n "${VERSION:-}" ]]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
 fi

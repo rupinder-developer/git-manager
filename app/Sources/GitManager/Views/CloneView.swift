@@ -5,10 +5,10 @@ struct CloneView: View {
     @Environment(\.dismissWindow) private var dismissWindow
 
     @State private var accountID: UUID?
-    @State private var repos: [GitHubRepo] = []
+    @State private var repos: [RemoteRepo] = []
     @State private var loading = false
     @State private var search = ""
-    @State private var selected: GitHubRepo?
+    @State private var selected: RemoteRepo?
     @State private var manual = ""
     @State private var parent = ""
     @State private var cloning = false
@@ -17,24 +17,15 @@ struct CloneView: View {
 
     private var account: Account? { store.account(accountID) }
 
-    private var filtered: [GitHubRepo] {
+    private var filtered: [RemoteRepo] {
         let q = search.trimmingCharacters(in: .whitespaces).lowercased()
         return q.isEmpty ? repos : repos.filter { $0.fullName.lowercased().contains(q) }
     }
 
-    /// The SSH URL to clone: a picked repo, or "owner/repo" / any GitHub URL typed by hand.
+    /// The SSH URL to clone: a picked repo, or "owner/repo" / any link typed by hand.
     private var cloneURL: String? {
-        if let selected { return selected.sshUrl }
-        var text = manual.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return nil }
-        if text.hasPrefix("git@") { return text }
-        for prefix in ["https://github.com/", "http://github.com/", "github.com/"] where text.hasPrefix(prefix) {
-            text = String(text.dropFirst(prefix.count))
-        }
-        if text.hasSuffix(".git") { text = String(text.dropLast(4)) }
-        let parts = text.split(separator: "/")
-        guard parts.count >= 2 else { return nil }
-        return "git@github.com:\(parts[0])/\(parts[1]).git"
+        if let selected { return selected.sshURL }
+        return account?.provider.sshCloneURL(from: manual)
     }
 
     private var repoName: String? {
@@ -82,7 +73,7 @@ struct CloneView: View {
                                 .overlay(Image(systemName: repo.isPrivate ? "lock.fill" : "book.closed.fill").font(.system(size: 12)).foregroundStyle(.secondary))
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(repo.name).font(.system(size: 13, weight: .semibold))
-                                Text([repo.owner.login, repo.isPrivate ? "Private" : "Public", repo.language].compactMap { $0 }.joined(separator: " · "))
+                                Text([repo.owner, repo.isPrivate ? "Private" : "Public", repo.language].compactMap { $0 }.joined(separator: " · "))
                                     .font(.system(size: 11.5)).foregroundStyle(.secondary)
                             }
                         }
@@ -90,15 +81,18 @@ struct CloneView: View {
                         .tag(repo)
                     }
                 }
+                .scrollContentBackground(.hidden)
+                .background(Theme.surface)
                 .frame(height: 220)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Theme.line))
                 .padding(.top, 10)
                 .onChange(of: selected) { _, new in if new != nil { manual = "" } }
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    TextField("owner/repo or a GitHub link", text: $manual)
+                    TextField("owner/repo or a \(account?.service ?? "repo") link", text: $manual)
                         .textFieldStyle(.roundedBorder).controlSize(.large)
-                    Text("Sign in to GitHub on the account's page to pick from a list instead.")
+                    Text("Sign in to \(account?.service ?? "the service") on the account's page to pick from a list instead.")
                         .font(.system(size: 11.5)).foregroundStyle(.tertiary)
                 }
                 .padding(.top, 18)
@@ -113,9 +107,9 @@ struct CloneView: View {
             HStack {
                 if cloning { ProgressView().controlSize(.small); Text("Cloning…").foregroundStyle(.secondary) }
                 Spacer()
-                Button("Cancel") { close() }.keyboardShortcut(.cancelAction)
+                Button("Cancel") { close() }.keyboardShortcut(.cancelAction).buttonStyle(.pill)
                 Button("Clone") { Task { await clone() } }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.pillPrimary)
                     .keyboardShortcut(.defaultAction)
                     .disabled(cloneURL == nil || account == nil || cloning)
             }
@@ -135,8 +129,8 @@ struct CloneView: View {
                 Text(a.label).font(.system(size: 12.5, weight: on ? .semibold : .regular))
             }
             .padding(.leading, 4).padding(.trailing, 12).padding(.vertical, 4)
-            .background(Capsule().fill(on ? Color.accentColor.opacity(0.1) : .clear))
-            .overlay(Capsule().strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.15), lineWidth: on ? 1.5 : 1))
+            .background(Capsule().fill(on ? Theme.raised : .clear))
+            .overlay(Capsule().strokeBorder(on ? Palette.dot(a.colorIndex) : Theme.line2, lineWidth: on ? 1.5 : 1))
         }
         .buttonStyle(.plain)
     }
@@ -150,7 +144,7 @@ struct CloneView: View {
                 Button("Change…") {
                     if let p = Finder.chooseFolder(prompt: "Clone here", startingAt: parentFolder(for: account)) { parent = p }
                 }
-                .buttonStyle(.link).font(.system(size: 12))
+                .buttonStyle(.plain).foregroundStyle(Theme.text2).font(.system(size: 12))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 4) {
@@ -160,18 +154,19 @@ struct CloneView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.04)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.surface))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line))
     }
 
     private func done(_ path: String) -> some View {
         VStack(spacing: 14) {
-            Image(systemName: "checkmark.circle.fill").font(.system(size: 46)).foregroundStyle(.green)
+            Image(systemName: "checkmark.circle.fill").font(.system(size: 46)).foregroundStyle(Theme.good)
             Text("Cloned \((path as NSString).lastPathComponent)").font(.system(size: 18, weight: .bold))
             Text(Shell.abbreviate(path)).font(.system(size: 12.5, design: .monospaced)).foregroundStyle(.secondary)
             HStack {
-                Button("Show in Finder") { Finder.reveal(path) }
-                Button("Open in Terminal") { Finder.openInTerminal(path) }
-                Button("Done") { close() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+                Button("Show in Finder") { Finder.reveal(path) }.buttonStyle(.pill)
+                Button("Open in Terminal") { Finder.openInTerminal(path) }.buttonStyle(.pill)
+                Button("Done") { close() }.buttonStyle(.pillPrimary).keyboardShortcut(.defaultAction)
             }
             .controlSize(.large)
             .padding(.top, 6)
@@ -189,10 +184,10 @@ struct CloneView: View {
     private func loadRepos() async {
         repos = []; selected = nil; error = nil; parent = ""
         if Demo.isOn { repos = Demo.repos; selected = repos.first; return }
-        guard let token = account?.token else { return }
+        guard let account, let token = account.token else { return }
         loading = true
         defer { loading = false }
-        do { repos = try await GitHubAPI.repos(token: token) } catch { self.error = error.localizedDescription }
+        do { repos = try await ProviderAPI.repos(account.provider, token: token) } catch { self.error = error.localizedDescription }
     }
 
     private func clone() async {

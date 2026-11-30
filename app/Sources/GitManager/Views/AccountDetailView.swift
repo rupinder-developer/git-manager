@@ -21,24 +21,26 @@ struct AccountDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 header
-                actions.padding(.top, 20)
+                actions.padding(.top, 26)
 
-                if !issues.isEmpty { notice(issues).padding(.top, 22) }
+                if !issues.isEmpty { notice(issues).padding(.top, 28) }
 
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
-                    commitsAs
-                    foldersCard(folders)
-                    githubCard
-                    keyCard
+                VStack(spacing: 0) {
+                    commitsRow
+                    keyRow
+                    usedForRow(folders)
+                    signInRow
                 }
-                .padding(.top, 16)
+                .padding(.top, issues.isEmpty ? 30 : 6)
 
                 ErrorText(message: error).padding(.top, 12)
             }
-            .padding(.horizontal, 28).padding(.vertical, 24)
-            .frame(maxWidth: 760, alignment: .leading)
+            .padding(.horizontal, 56).padding(.top, 64).padding(.bottom, 32)
+            .frame(maxWidth: 820, alignment: .leading)
         }
-        .navigationTitle(account.label)
+        .scrollIndicators(.never)
+        .background(Theme.bg)
+        .scrollContentBackground(.hidden)
         .task(id: account.keyPath) { await testKey() }
         .onAppear { signedIn = account.hasToken }
         .sheet(isPresented: $showEdit) { AccountEditor(mode: .edit(account)).environment(store) }
@@ -66,170 +68,200 @@ struct AccountDetailView: View {
     // MARK: Sections
 
     private var header: some View {
-        HStack(spacing: 16) {
-            Avatar(account: account, size: 60)
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 8) {
-                    Text(account.label).font(.system(size: 22, weight: .bold))
-                    if store.isDefault(account) { Tag(text: "★ Default", style: .accent) }
-                }
-                Text("\(account.username) on GitHub").font(.system(size: 13)).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                AccountDot(account: account)
+                Text(account.service)
+                Text("·")
+                statusText
             }
-            Spacer()
-            statusTag
+            .font(.system(size: 12.5))
+            .foregroundStyle(Theme.text2)
+
+            Text(account.label)
+                .font(.system(size: 52, weight: .bold))
+                .tracking(-1.8)
+                .foregroundStyle(Theme.text)
+                .lineLimit(1).minimumScaleFactor(0.6)
+                .padding(.top, 6)
+
+            HStack(spacing: 6) {
+                Text(account.username)
+                if !account.provider.isPublicDefault { Text("· \(account.host)").foregroundStyle(Theme.text3) }
+                if store.isDefault(account) { Text("· your default").foregroundStyle(Theme.text3) }
+            }
+            .font(.system(size: 15))
+            .foregroundStyle(Theme.text2)
+            .padding(.top, 2)
         }
     }
 
     @ViewBuilder
-    private var statusTag: some View {
+    private var statusText: some View {
         switch keyStatus {
-        case .authenticated(let user)? where user.lowercased() == account.username.lowercased():
-            Tag(text: "Connected", style: .good, dot: true)
+        case .authenticated? where account.keyMatches(keyStatus):
+            Text("Connected")
         case .authenticated?:
-            Tag(text: "Key belongs to someone else", style: .warning, dot: true)
+            Text("Key belongs to someone else").foregroundStyle(Theme.warn)
         case .denied?:
-            Tag(text: "Key not on GitHub", style: .warning, dot: true)
+            Text("Key not on \(account.service)").foregroundStyle(Theme.warn)
         case .failed?:
-            Tag(text: "Offline", style: .neutral, dot: true)
+            Text("Offline")
         case nil:
-            if account.keyPath == nil { Tag(text: "No SSH key", style: .warning, dot: true) }
-            else { ProgressView().controlSize(.small) }
+            Text(account.keyPath == nil ? "No SSH key" : "Checking…")
+                .foregroundStyle(account.keyPath == nil ? Theme.warn : Theme.text3)
         }
     }
 
     private var actions: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
             Button {
                 store.cloneAccountID = account.id
                 openWindow(id: WindowID.clone)
-            } label: { Label("Clone a repo", systemImage: "arrow.down.circle") }
-            .buttonStyle(.borderedProminent)
+            } label: { Text("Clone a repo") }
+            .buttonStyle(.pillPrimary)
 
             if !store.isDefault(account) {
                 Button("Make default") {
                     store.confirmDefaultID = account.id
                     openWindow(id: WindowID.confirmDefault)
                 }
+                .buttonStyle(.pill)
             }
-            Button("Edit") { showEdit = true }
+            Button("Edit") { showEdit = true }.buttonStyle(.pill)
             Menu {
+                if store.canServeHost(account) {
+                    Button("Use for all \(account.host) repos") { run { try store.serveHost(with: account) } }
+                    Divider()
+                }
+                Button("Scan this Mac for accounts…") { NotificationCenter.default.post(name: .rescanSetup, object: nil) }
+                Button("Check for wrong emails again") { Task { await store.checkEmails() } }
+                Divider()
                 Button("Remove account…", role: .destructive) { confirmRemove = true }
-            } label: { Image(systemName: "ellipsis") }
-            .menuStyle(.borderlessButton)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.text)
+                    .frame(width: 34, height: 34)
+                    .overlay(Circle().strokeBorder(Theme.line2))
+                    .contentShape(Circle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .menuIndicator(.hidden)
             .fixedSize()
+            .help("More")
         }
-        .controlSize(.large)
     }
 
     private func notice(_ issues: [EmailIssue]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(spacing: 0) {
             ForEach(issues) { issue in
-                HStack(spacing: 12) {
-                    RoundedRectangle(cornerRadius: 8).fill(.orange)
-                        .frame(width: 30, height: 30)
-                        .overlay(Image(systemName: "exclamationmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(.black))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(issue.name) is using the wrong email").font(.system(size: 13, weight: .semibold))
-                        Text(issue.commits.isEmpty
-                             ? "New commits would be made with \(issue.effective ?? "no email") instead of \(issue.expected)."
-                             : "Recent commits were made with \(issue.wrongEmail).")
-                            .font(.system(size: 12)).foregroundStyle(.secondary)
-                    }
+                HStack(spacing: 10) {
+                    Circle().fill(Theme.warn).frame(width: 7, height: 7)
+                    Text(issue.commits.isEmpty
+                         ? "\(issue.name) would commit as \(issue.effective ?? "no email")"
+                         : "\(issue.name) has \(issue.commits.count) commit\(issue.commits.count == 1 ? "" : "s") with \(issue.wrongEmail)")
+                        .foregroundStyle(Theme.text2)
+                        .lineLimit(1)
                     Spacer()
-                    Button("Fix…") { fixing = issue }
+                    Button { fixing = issue } label: { Text("Fix →").fontWeight(.semibold) }
+                        .buttonStyle(.plain).foregroundStyle(Theme.text)
                 }
+                .font(.system(size: 13.5))
+                .padding(.vertical, 13)
+                .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
             }
         }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.orange.opacity(0.1)))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.orange.opacity(0.3)))
+        .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
 
-    private var commitsAs: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 4) {
-                SectionLabel("Commits as").padding(.bottom, 6)
-                Text(account.name.isEmpty ? account.username : account.name).font(.system(size: 14, weight: .semibold))
-                Text(account.email).font(.system(size: 12.5)).foregroundStyle(.secondary).textSelection(.enabled)
-            }
+    private var commitsRow: some View {
+        InfoRow(key: "Commits as") {
+            Text("\(account.name.isEmpty ? account.username : account.name) · \(account.email)")
+                .foregroundStyle(Theme.text).textSelection(.enabled).lineLimit(1)
         }
     }
 
-    private func foldersCard(_ folders: [String]) -> some View {
-        Card {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionLabel(store.isDefault(account) ? "Used everywhere else, plus" : "Used in these folders")
-                if folders.isEmpty {
-                    Text(store.isDefault(account) ? "No specific folders" : "No folders yet")
-                        .font(.system(size: 12.5)).foregroundStyle(.tertiary)
+    private var keyRow: some View {
+        InfoRow(key: "SSH key") {
+            if let key = account.keyPath {
+                Text((key as NSString).lastPathComponent)
+                    .font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.text)
+                    .help(Shell.abbreviate(key))
+            } else {
+                Text("None yet. Use Edit to create one.").foregroundStyle(Theme.text3)
+            }
+        } trailing: {
+            HStack(spacing: 14) {
+                if let key = account.keyPath {
+                    Button("Copy") { if let pub = SSH.publicKey(for: key) { Finder.copy(pub) } }
+                        .buttonStyle(.plain).foregroundStyle(Theme.text3).help("Copy the public key")
+                }
+                keyState.font(.system(size: 12.5))
+            }
+            .font(.system(size: 12.5))
+        }
+    }
+
+    @ViewBuilder
+    private var keyState: some View {
+        switch keyStatus {
+        case .authenticated? where account.keyMatches(keyStatus): Text("Working").foregroundStyle(Theme.good)
+        case .authenticated(let user)?: Text("Signs in as \(user ?? "someone else")").foregroundStyle(Theme.warn)
+        case .denied?: Text("Not added yet").foregroundStyle(Theme.warn)
+        case .failed(let msg)?: Text("Couldn't check").foregroundStyle(Theme.text3).help(msg)
+        case nil: if account.keyPath != nil { Text("Checking…").foregroundStyle(Theme.text3) }
+        }
+    }
+
+    private func usedForRow(_ folders: [String]) -> some View {
+        let served = store.servedHost(for: account)
+        return InfoRow(key: "Used in") {
+            VStack(alignment: .leading, spacing: 9) {
+                if store.isDefault(account) {
+                    Text("Everywhere else").foregroundStyle(Theme.text)
+                }
+                if let served {
+                    Text("All \(served) repos").foregroundStyle(Theme.text)
                 }
                 ForEach(folders, id: \.self) { folder in
                     HStack(spacing: 8) {
-                        Image(systemName: "folder.fill").foregroundStyle(.blue.opacity(0.8))
-                        Text(folder).font(.system(size: 12.5, design: .monospaced)).lineLimit(1).truncationMode(.middle)
-                        Spacer()
-                        Button { folderToRemove = folder } label: { Image(systemName: "xmark.circle.fill") }
-                            .buttonStyle(.plain).foregroundStyle(.tertiary).help("Stop using this folder")
+                        Text(folder).font(.system(size: 13.5, design: .monospaced)).foregroundStyle(Theme.text)
+                            .lineLimit(1).truncationMode(.middle)
+                        Button { folderToRemove = folder } label: { Image(systemName: "xmark").font(.system(size: 9, weight: .bold)) }
+                            .buttonStyle(.plain).foregroundStyle(Theme.text3).help("Stop using this folder")
                     }
+                }
+                if folders.isEmpty && served == nil && !store.isDefault(account) {
+                    Text("No folders yet").foregroundStyle(Theme.text3)
                 }
                 Button("+ Add folder") {
                     if let folder = Finder.chooseFolder(prompt: "Use for \(account.label)", startingAt: "~") {
                         run { try store.addFolder(folder, to: account) }
                     }
                 }
-                .buttonStyle(.plain).foregroundStyle(Color.accentColor).font(.system(size: 12.5, weight: .medium))
+                .buttonStyle(.plain).foregroundStyle(Theme.text2)
             }
         }
     }
 
-    private var githubCard: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("GitHub sign-in")
+    private var signInRow: some View {
+        InfoRow(key: "Sign-in") {
+            Text(signedIn ? "Signed in to \(account.service)" : "Not signed in")
+                .foregroundStyle(signedIn ? Theme.text : Theme.text3)
+        } trailing: {
+            Group {
                 if signedIn {
-                    Label("Signed in. Repos can be listed and keys uploaded.", systemImage: "checkmark.seal.fill")
-                        .font(.system(size: 12.5)).foregroundStyle(.green)
                     Button("Sign out") {
-                        Keychain.deleteToken(for: account.username)
+                        Keychain.deleteToken(for: account.keychainKey)
                         signedIn = false
                     }
-                    .buttonStyle(.link).font(.system(size: 12))
                 } else {
-                    Text("Sign in to list your repos when cloning.").font(.system(size: 12.5)).foregroundStyle(.secondary)
-                    Button("Sign in to GitHub…") { showSignIn = true }
+                    Button("Sign in…") { showSignIn = true }
                 }
             }
-        }
-    }
-
-    private var keyCard: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionLabel("SSH key")
-                if let key = account.keyPath {
-                    Text(Shell.abbreviate(key)).font(.system(size: 12.5, design: .monospaced)).lineLimit(1).truncationMode(.middle)
-                    HStack(spacing: 10) {
-                        switch keyStatus {
-                        case .authenticated(let user)? where user.lowercased() == account.username.lowercased():
-                            Label("Working", systemImage: "checkmark").foregroundStyle(.green)
-                        case .authenticated(let user)?:
-                            Label("Signs in as \(user)", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-                        case .denied?:
-                            Label("Not added to GitHub yet", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-                        case .failed(let msg)?:
-                            Label("Couldn't check", systemImage: "wifi.exclamationmark").foregroundStyle(.secondary).help(msg)
-                        case nil:
-                            Text("Checking…").foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Button("Copy public key") { if let pub = SSH.publicKey(for: key) { Finder.copy(pub) } }
-                            .buttonStyle(.link)
-                    }
-                    .font(.system(size: 12))
-                } else {
-                    Text("No key yet. Use Edit to create one.").font(.system(size: 12.5)).foregroundStyle(.secondary)
-                }
-            }
+            .buttonStyle(.plain).foregroundStyle(Theme.text2).font(.system(size: 12.5))
         }
     }
 
@@ -243,7 +275,8 @@ struct AccountDetailView: View {
         }
         guard let key = account.keyPath else { keyStatus = nil; return }
         keyStatus = nil
-        keyStatus = await Task.detached { SSH.test(key: key) }.value
+        let host = account.host
+        keyStatus = await Task.detached { SSH.test(key: key, host: host) }.value
     }
 
     private func run(_ action: () throws -> Void) {

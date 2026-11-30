@@ -24,6 +24,7 @@ struct MainWindow: View {
                 .frame(width: 640, height: 560)
         }
         .onReceive(NotificationCenter.default.publisher(for: .rescanSetup)) { _ in showRescan = true }
+        .background(CleanTitleBar())
         .onAppear(perform: openDemoScreen)
     }
 
@@ -36,42 +37,54 @@ struct MainWindow: View {
         case "clone": store.cloneAccountID = Demo.work.id; openWindow(id: WindowID.clone)
         case "menu": openWindow(id: "demo-menu")
         case "add": showAdd = true
+        case "gitlab": store.selectedID = Demo.gitlab.id
         default: break
         }
     }
 
     private var split: some View {
-        @Bindable var store = store
-        return NavigationSplitView {
+        HStack(spacing: 0) {
             Sidebar(showAdd: $showAdd)
-                .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
-        } detail: {
-            if let account = store.account(store.selectedID) {
-                AccountDetailView(account: account)
-                    .id(account.id)
-            } else {
-                ContentUnavailableView {
-                    Label("No account selected", systemImage: "person.crop.circle")
-                } actions: {
-                    Button("Add account") { showAdd = true }
-                }
-            }
-        }
-        .toolbar {
-            ToolbarItem {
-                Menu {
-                    Button("Scan for accounts…") { showRescan = true }
-                    Button("Check emails again") { Task { await store.checkEmails() } }
-                    Divider()
-                    Button("Show backups in Finder") {
-                        try? FileManager.default.createDirectory(atPath: GitConfig.backupDir, withIntermediateDirectories: true)
-                        Finder.reveal(GitConfig.backupDir)
+                .frame(width: 220)
+            Rectangle().fill(Theme.line).frame(width: 1)
+            Group {
+                if let account = store.account(store.selectedID) {
+                    AccountDetailView(account: account)
+                        .id(account.id)
+                } else {
+                    VStack(spacing: 14) {
+                        Text("No account selected").font(.system(size: 15, weight: .semibold))
+                        Button("Add account") { showAdd = true }.buttonStyle(.pillPrimary)
                     }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .background(Theme.bg)
+        .ignoresSafeArea()
+    }
+}
+
+/// Black title bar that blends into the window: transparent, no title, no separator line.
+struct CleanTitleBar: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        DispatchQueue.main.async { configure(view.window) }
+        return view
+    }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        DispatchQueue.main.async { configure(view.window) }
+    }
+
+    private func configure(_ window: NSWindow?) {
+        guard let window else { return }
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
+        window.backgroundColor = .black
+        window.isMovableByWindowBackground = true
     }
 }
 
@@ -83,59 +96,81 @@ private struct Sidebar: View {
     @Environment(AccountStore.self) private var store
     @Environment(\.openWindow) private var openWindow
     @Binding var showAdd: Bool
+    @State private var hovered: UUID?
 
     var body: some View {
-        @Bindable var store = store
-        VStack(spacing: 0) {
-            List(selection: $store.selectedID) {
-                Section("Accounts") {
-                    ForEach(store.accounts) { account in
-                        HStack(spacing: 10) {
-                            Avatar(account: account, size: 28)
-                            Text(account.label).lineLimit(1)
-                            Spacer()
-                            if !store.issues(for: account).isEmpty {
-                                Circle().fill(.orange).frame(width: 8, height: 8).help("Wrong email found")
-                            } else if store.isDefault(account) {
-                                Image(systemName: "star.fill").font(.system(size: 10)).foregroundStyle(Color.accentColor)
-                                    .help("Default account")
-                            }
-                        }
-                        .padding(.vertical, 3)
-                        .tag(account.id)
-                    }
+        VStack(alignment: .leading, spacing: 2) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(store.accounts) { account in row(account) }
                 }
             }
-            .listStyle(.sidebar)
+            .scrollIndicators(.never)
 
-            VStack(alignment: .leading, spacing: 2) {
-                sideButton("Add account", icon: "plus.circle") { showAdd = true }
-                sideButton("Clone a repo", icon: "arrow.down.circle") {
+            Spacer(minLength: 0)
+            HStack(spacing: 4) {
+                footerButton("plus", "Add account") { showAdd = true }
+                Spacer()
+                iconButton("arrow.down.circle", help: "Clone a repo") {
                     store.cloneAccountID = store.selectedID ?? store.defaultAccount?.id
                     openWindow(id: WindowID.clone)
                 }
                 SettingsLink {
-                    Label("Settings", systemImage: "gearshape")
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 8).padding(.vertical, 6)
-                        .contentShape(Rectangle())
+                    Image(systemName: "gearshape").frame(width: 28, height: 28).contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
+                .buttonStyle(.plain).foregroundStyle(Theme.text2).help("Settings")
             }
-            .font(.system(size: 12.5))
-            .padding(10)
+            .font(.system(size: 13))
         }
+        .padding(.horizontal, 12)
+        .padding(.top, 52)
+        .padding(.bottom, 12)
+        .background(Theme.bg)
     }
 
-    private func sideButton(_ title: String, icon: String, action: @escaping () -> Void) -> some View {
+    private func row(_ account: Account) -> some View {
+        let selected = store.selectedID == account.id
+        let hasIssue = !store.issues(for: account).isEmpty
+        return Button { store.selectedID = account.id } label: {
+            HStack(spacing: 10) {
+                AccountDot(account: account)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(account.label).lineLimit(1)
+                    if store.usesSeveralServices {
+                        Text(account.service).font(.system(size: 11)).foregroundStyle(Theme.text3)
+                    }
+                }
+                Spacer(minLength: 4)
+                if hasIssue {
+                    Circle().fill(Theme.warn).frame(width: 6, height: 6).help("Wrong email found")
+                } else if store.isDefault(account) {
+                    Text("default").font(.system(size: 11)).foregroundStyle(Theme.text3)
+                }
+            }
+            .font(.system(size: 13.5, weight: .medium))
+            .foregroundStyle(selected ? Theme.text : Theme.text2)
+            .padding(.horizontal, 10).padding(.vertical, 9)
+            .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Theme.raised : (hovered == account.id ? Theme.surface : .clear)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovered = $0 ? account.id : (hovered == account.id ? nil : hovered) }
+    }
+
+    private func footerButton(_ icon: String, _ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 8).padding(.vertical, 6)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Theme.text2)
+    }
+
+    private func iconButton(_ icon: String, help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).frame(width: 28, height: 28).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).foregroundStyle(Theme.text2).help(help)
     }
 }

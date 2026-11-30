@@ -13,8 +13,9 @@ struct GitManagerApp: App {
             let r = SetupScanner.scan()
             print("Global identity: \(r.globalName ?? "-") <\(r.globalEmail ?? "-")>")
             print("Folder rules: " + GitConfig.folderRules().map { "\($0.folder) -> \($0.path)" }.joined(separator: ", "))
+            print("Server rules: " + Set(GitConfig.hostRules().map { "\($0.host ?? "?") -> \($0.path)" }).sorted().joined(separator: ", "))
             for f in r.found {
-                print("✓ \(f.account.username) [\(f.account.label)] email=\(f.account.email.isEmpty ? "?" : f.account.email) key=\(Shell.abbreviate(f.account.keyPath ?? "-")) default=\(f.isDefault) folders=\(f.folders)")
+                print("✓ \(f.account.username) on \(f.account.host) [\(f.account.label)] email=\(f.account.email.isEmpty ? "?" : f.account.email) key=\(Shell.abbreviate(f.account.keyPath ?? "-")) default=\(f.isDefault) folders=\(f.folders)")
             }
             for s in r.skipped { print("· skipped \(s.key.name): \(s.reason)") }
             print(String(format: "Scanned in %.1fs", r.duration))
@@ -26,14 +27,19 @@ struct GitManagerApp: App {
         Window("Git Manager", id: WindowID.main) {
             MainWindow()
                 .environment(store)
-                .frame(minWidth: 760, minHeight: 520)
+                .frame(minWidth: 820, minHeight: 560)
+                .preferredColorScheme(.dark)
                 .trackingDockIcon()
         }
-        .defaultSize(width: 900, height: 620)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1000, height: 680)
 
         Window("Change Default Account", id: WindowID.confirmDefault) {
             ConfirmDefaultView()
                 .environment(store)
+                .background(Theme.bg)
+                .background(CleanTitleBar())
+                .preferredColorScheme(.dark)
                 .trackingDockIcon()
         }
         .windowResizability(.contentSize)
@@ -42,24 +48,28 @@ struct GitManagerApp: App {
         Window("Clone Repository", id: WindowID.clone) {
             CloneView()
                 .environment(store)
+                .background(Theme.bg)
+                .background(CleanTitleBar())
+                .preferredColorScheme(.dark)
                 .trackingDockIcon()
         }
         .windowResizability(.contentSize)
         .defaultPosition(.center)
 
         Window("Menu", id: "demo-menu") {
-            MenuBarView().environment(store).background(Color(nsColor: .windowBackgroundColor))
+            MenuBarView().environment(store).background(Theme.bg).preferredColorScheme(.dark)
         }
         .windowResizability(.contentSize)
 
         Settings {
             SettingsView()
                 .environment(store)
+                .preferredColorScheme(.dark)
                 .trackingDockIcon()
         }
 
         MenuBarExtra {
-            MenuBarView().environment(store)
+            MenuBarView().environment(store).preferredColorScheme(.dark)
         } label: {
             MenuBarLabel(store: store)
         }
@@ -76,6 +86,8 @@ enum WindowID {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let store = AccountStore.shared
+        // Black mono: the app always uses its dark look, whatever the Mac is set to.
+        NSApp.appearance = NSAppearance(named: .darkAqua)
         let showWindow = UserDefaults.standard.object(forKey: "showWindowAtLaunch") as? Bool ?? true
         if store.hasOnboarded && !showWindow {
             DispatchQueue.main.async {

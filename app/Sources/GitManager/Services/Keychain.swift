@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-/// Stores GitHub tokens in the login Keychain, one item per GitHub username.
+/// Stores access tokens in the login Keychain, one item per account (see `Account.keychainKey`).
 enum Keychain {
     static let service = "app.gitmanager.mac.github-token"
 
@@ -19,7 +19,7 @@ enum Keychain {
         return String(data: data, encoding: .utf8)
     }
 
-    static func setToken(_ token: String, for username: String) {
+    static func setToken(_ token: String, for username: String, label: String? = nil) {
         let base: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -28,7 +28,7 @@ enum Keychain {
         SecItemDelete(base as CFDictionary)
         var add = base
         add[kSecValueData as String] = Data(token.utf8)
-        add[kSecAttrLabel as String] = "Git Manager – GitHub (\(username))"
+        add[kSecAttrLabel as String] = label ?? "Git Manager – \(username)"
         SecItemAdd(add as CFDictionary, nil)
     }
 

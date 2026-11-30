@@ -11,6 +11,12 @@ enum Demo {
         return CommandLine.arguments[i + 1]
     }
 
+    /// `--demo-appearance light|dark` pins the look for screenshots.
+    static var appearance: String? {
+        guard let i = CommandLine.arguments.firstIndex(of: "--demo-appearance"), i + 1 < CommandLine.arguments.count else { return nil }
+        return CommandLine.arguments[i + 1]
+    }
+
     static let personal = Account(label: "Personal", username: "jane-codes", name: "Jane Appleseed",
                                   email: "jane@hey.dev", keyPath: "~/.ssh/id_ed25519", colorIndex: 0)
     static let work = Account(label: "Work", username: "jane-acme", name: "Jane Appleseed",
@@ -19,8 +25,16 @@ enum Demo {
     static let oss = Account(label: "Open source", username: "jane-oss", name: "Jane Appleseed",
                              email: "jane@oss.dev", keyPath: "~/.ssh/id_ed25519_oss",
                              configFile: "~/.config/git-manager/open-source.gitconfig", colorIndex: 2)
+    static let gitlab = Account(label: "Client", username: "jane.appleseed", name: "Jane Appleseed",
+                                email: "jane@northwind.io", keyPath: "~/.ssh/id_ed25519_gitlab",
+                                configFile: "~/.config/git-manager/client.gitconfig", colorIndex: 3,
+                                provider: Provider(.gitlab))
 
-    static var accounts: [Account] { [personal, work, oss] }
+    static var accounts: [Account] { [personal, work, oss, gitlab] }
+
+    static var hostRules: [HostRule] {
+        HostRule.patterns(for: "gitlab.com").map { HostRule(pattern: $0, path: "~/.config/git-manager/client.gitconfig") }
+    }
 
     static var rules: [FolderRule] {
         [FolderRule(condition: "gitdir:~/work/", path: "~/.config/git-manager/work.gitconfig"),
@@ -39,12 +53,12 @@ enum Demo {
             canRewrite: true, rewriteBlocker: nil)
     }
 
-    static var repos: [GitHubRepo] {
+    static var repos: [RemoteRepo] {
         let names = [("acme-inc", "payments-api", "Go"), ("acme-inc", "payments-dashboard", "TypeScript"),
                      ("jane-acme", "payout-scripts", "Python"), ("acme-inc", "design-system", "Swift")]
         return names.enumerated().map { i, n in
-            GitHubRepo(id: i, name: n.1, fullName: "\(n.0)/\(n.1)", isPrivate: true, language: n.2,
-                       updatedAt: nil, sshUrl: "git@github.com:\(n.0)/\(n.1).git", owner: .init(login: n.0))
+            RemoteRepo(id: "\(i)", name: n.1, fullName: "\(n.0)/\(n.1)", isPrivate: true, language: n.2,
+                       sshURL: "git@github.com:\(n.0)/\(n.1).git")
         }
     }
 
@@ -53,8 +67,9 @@ enum Demo {
         r.found = [
             .init(account: personal, notes: ["SSH key works", "Currently your default"], isDefault: true, folders: []),
             .init(account: work, notes: ["SSH key works", "Used in the ~/work folder"], isDefault: false, folders: ["~/work"]),
+            .init(account: gitlab, notes: ["SSH key works on GitLab", "Used for all gitlab.com repos"], isDefault: false, folders: []),
         ]
-        r.skipped = [.init(key: SSHKey(path: "~/.ssh/id_rsa", type: "rsa", comment: ""), reason: "Not linked to any GitHub account")]
+        r.skipped = [.init(key: SSHKey(path: "~/.ssh/id_rsa", type: "rsa", comment: ""), reason: "Not linked to an account on GitHub, GitLab, Bitbucket or Codeberg")]
         return r
     }
 }

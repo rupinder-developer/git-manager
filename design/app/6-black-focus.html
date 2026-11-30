@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><title>6 · Black focus</title><style>
+*{box-sizing:border-box}
+body{margin:0;width:1360px;height:880px;position:relative;background:#000;color:#fff;font:13px/1.4 -apple-system,"SF Pro Text",sans-serif;-webkit-font-smoothing:antialiased}
+.win{position:absolute;left:56px;top:48px;width:1000px;height:680px;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 40px 120px -30px rgba(255,255,255,.06)}
+.lights{display:flex;gap:8px}.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none}
+.mono{font-family:ui-monospace,"SF Mono",monospace}
+.mbar{position:absolute;left:1010px;top:92px;width:300px;height:22px;display:flex;justify-content:flex-end;gap:14px;align-items:center;font-size:12px;font-weight:500;color:#ddd}
+.mbar b{background:rgba(255,255,255,.16);padding:2px 8px;border-radius:5px}
+.label{position:absolute;left:56px;bottom:40px;font:600 15px/1.4 -apple-system,"SF Pro Text",sans-serif;color:#fff}.label span{font-weight:400;color:#8a8a8a;margin-left:8px}
+
+.top{display:flex;align-items:center;padding:16px 18px}
+.tabs{margin:0 auto;display:flex;gap:6px;padding:4px;border-radius:99px;background:#0d0d0d;border:1px solid #1c1c1c}
+.tab{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:99px;color:#888;font-weight:500}
+.tab .av{width:24px;height:24px;font-size:10px}
+.tab.on{background:#1c1c1c;color:#fff}
+.plus{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#777;border:1px solid #1c1c1c}
+.stage{text-align:center;padding-top:44px}
+.ring{width:110px;height:110px;border-radius:50%;margin:0 auto;padding:3px;background:conic-gradient(#22d3ee,#3b82f6,#22d3ee)}
+.ring .av{width:104px;height:104px;font-size:38px;border:4px solid #000}
+h1{font-size:44px;letter-spacing:-.04em;margin:18px 0 0}
+.u{color:#888;font-size:14px;margin-top:2px}
+.pill{display:inline-flex;gap:8px;align-items:center;margin-top:14px;padding:6px 12px;border-radius:99px;background:#0d0d0d;border:1px solid #1c1c1c;color:#aaa;font-size:12px}
+.pill i{width:7px;height:7px;border-radius:50%;background:#4ade80}
+.line{display:flex;justify-content:center;gap:34px;margin-top:34px}
+.line div{text-align:center}.line span{display:block;font-size:11px;color:#555;letter-spacing:.06em;font-weight:600}.line b{font-weight:500;font-size:13.5px;color:#ddd}
+.acts{display:flex;justify-content:center;gap:10px;margin-top:34px}
+.btn{height:38px;padding:0 18px;border-radius:99px;display:flex;align-items:center;font-weight:600;border:1px solid #262626;color:#ddd}
+.btn.p{background:#fff;color:#000;border-color:#fff}
+.toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:10px 12px 10px 16px;border-radius:99px;background:#140c04;border:1px solid #3d2408;color:#fdba74}
+.toast span{color:#a3a3a3}.toast b{background:#fdba74;color:#000;border-radius:99px;padding:4px 12px}
+.menu{position:absolute;left:1010px;top:120px;width:300px;border-radius:14px;padding:6px;background:#0a0a0a;box-shadow:0 0 0 1px #222,0 30px 80px rgba(0,0,0,.9)}
+.mi{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px}
+.mi .av{width:28px;height:28px;font-size:11px}.mi b{display:block;font-weight:600}.mi small{color:#666;font-size:11px}
+.mi.on{background:#161616}.mi .ck{margin-left:auto}
+.sep{height:1px;background:#1a1a1a;margin:5px 8px}.ma{display:flex;justify-content:space-between;padding:7px 10px;color:#ccc}.ma span{color:#555}
+
+</style></head><body><div class="win"><div class="top"><div class="lights"><i></i><i></i><i></i></div><div class="tabs"><div class="tab"><div class="av" style="background:linear-gradient(135deg,#a78bfa,#6366f1)">P</div>Personal</div><div class="tab on"><div class="av" style="background:linear-gradient(135deg,#22d3ee,#3b82f6)">W</div>Work</div><div class="tab"><div class="av" style="background:linear-gradient(135deg,#fbbf24,#f97316)">OS</div>Open source</div><div class="tab"><div class="av" style="background:linear-gradient(135deg,#f472b6,#db2777)">C</div>Client</div></div><div class="plus">＋</div></div>
+<div class="stage"><div class="ring"><div class="av" style="background:linear-gradient(135deg,#22d3ee,#3b82f6)">W</div></div><h1>Work</h1><div class="u">jane-acme</div>
+<div class="pill"><i></i>GitHub · key working</div>
+<div class="line"><div><span>COMMITS AS</span><b>jane@acme.com</b></div><div><span>USED IN</span><b class="mono">~/work</b></div><div><span>SSH KEY</span><b class="mono">id_ed25519_work</b></div></div>
+<div class="acts"><div class="btn p">↓ Clone a repo</div><div class="btn">Make default</div><div class="btn">Edit</div></div></div>
+<div class="toast">●<span>billing has 2 commits with jane@hey.dev</span><b>Fix</b></div></div>
+<div class="menu"><div class="mi on"><div class="av" style="background:linear-gradient(135deg,#a78bfa,#6366f1)">P</div><div><b>Personal</b><small>jane-codes · GitHub</small></div><span class=ck>✓</span></div><div class="mi"><div class="av" style="background:linear-gradient(135deg,#22d3ee,#3b82f6)">W</div><div><b>Work</b><small>jane-acme · GitHub</small></div></div><div class="mi"><div class="av" style="background:linear-gradient(135deg,#fbbf24,#f97316)">OS</div><div><b>Open source</b><small>jane-oss · GitHub</small></div></div><div class="mi"><div class="av" style="background:linear-gradient(135deg,#f472b6,#db2777)">C</div><div><b>Client</b><small>jane.appleseed · GitLab</small></div></div><div class="sep"></div><div class="ma">Clone a repo…<span>⌘C</span></div><div class="ma">Open Git Manager<span>⌘O</span></div></div>
+<div class="mbar"><span>⌁</span><b>⑂ Personal</b><span>Wi‑Fi</span><span>Mon 9:41</span></div>
+<div class="label">6 · Black, focus<span>No sidebar. Accounts are tabs at the top, one identity fills the window. The simplest of all.</span></div></body></html>

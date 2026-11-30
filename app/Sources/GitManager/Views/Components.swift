@@ -1,7 +1,33 @@
 import AppKit
 import SwiftUI
 
+/// Black mono: pure black, white type, hairlines, and one colour dot per account.
+enum Theme {
+    static let bg = Color.black
+    static let surface = Color(white: 0.045)      // #0b0b0b
+    static let raised = Color(white: 0.07)        // #111
+    static let hover = Color(white: 0.09)         // #171717
+    static let line = Color(white: 0.11)          // #1c1c1c
+    static let line2 = Color(white: 0.18)         // #2e2e2e
+    static let text = Color.white
+    static let text2 = Color(white: 0.56)         // #8f8f8f
+    static let text3 = Color(white: 0.36)         // #5c5c5c
+    static let good = Color(red: 0.29, green: 0.87, blue: 0.50)
+    static let warn = Color(red: 0.98, green: 0.75, blue: 0.14)
+    static let bad = Color(red: 0.97, green: 0.44, blue: 0.44)
+}
+
 enum Palette {
+    /// The one colour that stands for an account everywhere.
+    static let dots: [Color] = [
+        Color(red: 0.545, green: 0.361, blue: 0.965),  // violet  #8b5cf6
+        Color(red: 0.055, green: 0.647, blue: 0.914),  // sky     #0ea5e9
+        Color(red: 0.961, green: 0.620, blue: 0.043),  // amber   #f59e0b
+        Color(red: 0.925, green: 0.282, blue: 0.600),  // pink    #ec4899
+        Color(red: 0.063, green: 0.725, blue: 0.506),  // emerald #10b981
+    ]
+    static func dot(_ index: Int) -> Color { dots[abs(index) % dots.count] }
+
     static let gradients: [[Color]] = [
         [Color(red: 0.65, green: 0.55, blue: 0.98), Color(red: 0.39, green: 0.40, blue: 0.95)],
         [Color(red: 0.13, green: 0.83, blue: 0.93), Color(red: 0.23, green: 0.51, blue: 0.96)],
@@ -16,26 +42,105 @@ enum Palette {
     }
 }
 
-/// GitHub profile picture with a colourful initials fallback.
+extension ProviderKind {
+    /// Brand-ish colour used for the small service badge.
+    var tint: Color {
+        switch self {
+        case .github: return Color(red: 0.40, green: 0.42, blue: 0.47)
+        case .gitlab: return Color(red: 0.99, green: 0.43, blue: 0.15)
+        case .bitbucket: return Color(red: 0.15, green: 0.52, blue: 1.0)
+        case .gitea: return Color(red: 0.38, green: 0.60, blue: 0.15)
+        }
+    }
+}
+
+/// "● GitLab": which service an account is on.
+struct ServiceBadge: View {
+    let account: Account
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(account.kind.tint).frame(width: 7, height: 7)
+            Text(account.service)
+        }
+        .font(.system(size: 11, weight: .semibold))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 8).padding(.vertical, 2.5)
+        .background(Capsule().fill(account.kind.tint.opacity(0.12)))
+        .fixedSize()
+    }
+}
+
+/// The account's colour dot.
+struct AccountDot: View {
+    let account: Account
+    var size: CGFloat = 8
+    var body: some View {
+        Circle().fill(Palette.dot(account.colorIndex)).frame(width: size, height: size)
+    }
+}
+
+/// Mono avatar: initials on black, ringed in the account's colour.
 struct Avatar: View {
     let account: Account
     var size: CGFloat = 32
 
     var body: some View {
         ZStack {
-            Circle().fill(Palette.gradient(account.colorIndex))
+            Circle().fill(Theme.raised)
             Text(account.initials)
-                .font(.system(size: size * 0.36, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
-            if let url = account.avatarURL {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image { image.resizable().scaledToFill() }
-                }
-                .clipShape(Circle())
-            }
+                .font(.system(size: size * 0.34, weight: .semibold))
+                .foregroundStyle(Theme.text)
         }
         .frame(width: size, height: size)
-        .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 1))
+        .overlay(Circle().strokeBorder(Palette.dot(account.colorIndex), lineWidth: max(1.5, size / 28)))
+    }
+}
+
+/// Rounded pill buttons: white for the main action, outlined for the rest.
+struct PillButtonStyle: ButtonStyle {
+    var primary = false
+    var compact = false
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: compact ? 12 : 13, weight: .semibold))
+            .padding(.horizontal, compact ? 12 : 16)
+            .frame(height: compact ? 26 : 34)
+            .foregroundStyle(primary ? Color.black : Theme.text)
+            .background(Capsule().fill(primary ? Color.white : (configuration.isPressed ? Theme.hover : Color.clear)))
+            .overlay(Capsule().strokeBorder(primary ? Color.clear : Theme.line2))
+            .opacity(isEnabled ? (configuration.isPressed && primary ? 0.85 : 1) : 0.4)
+            .contentShape(Capsule())
+    }
+}
+
+extension ButtonStyle where Self == PillButtonStyle {
+    static var pill: PillButtonStyle { PillButtonStyle() }
+    static var pillPrimary: PillButtonStyle { PillButtonStyle(primary: true) }
+}
+
+/// A row in the black mono layout: muted key on the left, value, optional trailing detail, hairline below.
+struct InfoRow<Value: View, Trailing: View>: View {
+    let key: String
+    @ViewBuilder var value: Value
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            Text(key).foregroundStyle(Theme.text2).frame(width: 130, alignment: .leading)
+            value.frame(maxWidth: .infinity, alignment: .leading)
+            trailing
+        }
+        .font(.system(size: 14))
+        .padding(.vertical, 15)
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+    }
+}
+
+extension InfoRow where Trailing == EmptyView {
+    init(key: String, @ViewBuilder value: () -> Value) {
+        self.key = key; self.value = value(); self.trailing = EmptyView()
     }
 }
 
@@ -75,9 +180,9 @@ struct Card<Content: View>: View {
     var body: some View {
         content
             .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(nsColor: .textBackgroundColor).opacity(0.55)))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.surface))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
     }
 }
 
@@ -108,9 +213,9 @@ struct TypeToConfirm: View {
                 .textFieldStyle(.plain)
                 .font(.system(size: 14, design: .monospaced))
                 .padding(.horizontal, 12).padding(.vertical, 9)
-                .background(RoundedRectangle(cornerRadius: 9).fill(Color(nsColor: .textBackgroundColor)))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(
-                    TypeToConfirm.matches(text, word) ? Color.green.opacity(0.7) : Color.accentColor.opacity(0.45),
+                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.surface))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(
+                    TypeToConfirm.matches(text, word) ? Theme.good.opacity(0.8) : Theme.line2,
                     lineWidth: 1.5))
                 .autocorrectionDisabled()
                 .onSubmit(onSubmit)

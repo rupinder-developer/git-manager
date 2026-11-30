@@ -1,0 +1,5 @@
+<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1d1f"/><stop offset=".7" stop-color="#000"/></linearGradient></defs>
+<rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+<rect x="102" y="102" width="820" height="820" rx="184" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="4"/>
+<circle cx="512" cy="512" r="280" fill="none" stroke="#8b5cf6" stroke-opacity=".16" stroke-width="56"/><path d="M512.0 232.0A280 280 0 1 1 236.3 560.6" fill="none" stroke="#8b5cf6" stroke-width="56" stroke-linecap="round"/><circle cx="512" cy="512" r="200" fill="none" stroke="#0ea5e9" stroke-opacity=".16" stroke-width="56"/><path d="M512.0 312.0A200 200 0 1 1 443.6 699.9" fill="none" stroke="#0ea5e9" stroke-width="56" stroke-linecap="round"/><circle cx="512" cy="512" r="120" fill="none" stroke="#f59e0b" stroke-opacity=".16" stroke-width="56"/><path d="M512.0 392.0A120 120 0 1 1 420.1 434.9" fill="none" stroke="#f59e0b" stroke-width="56" stroke-linecap="round"/><circle cx="512" cy="512" r="40" fill="#fff"/></svg>

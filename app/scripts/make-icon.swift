@@ -21,52 +21,44 @@ let inset: CGFloat = 100
 let body = CGRect(x: inset, y: inset, width: size - inset * 2, height: size - inset * 2)
 let squircle = CGPath(roundedRect: body, cornerWidth: 186, cornerHeight: 186, transform: nil)
 
+// Black mono: a pure black squircle with a hairline edge.
 ctx.saveGState()
-ctx.setShadow(offset: CGSize(width: 0, height: -14), blur: 36, color: color(0x000000, 0.35))
-ctx.addPath(squircle); ctx.setFillColor(color(0x1e1b4b)); ctx.fillPath()
+ctx.setShadow(offset: CGSize(width: 0, height: -14), blur: 36, color: color(0x000000, 0.45))
+ctx.addPath(squircle); ctx.setFillColor(color(0x000000)); ctx.fillPath()
 ctx.restoreGState()
 
 ctx.saveGState()
 ctx.addPath(squircle); ctx.clip()
 let bg = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                    colors: [color(0x312e81), color(0x4338ca), color(0x2563eb)] as CFArray,
-                    locations: [0, 0.55, 1])!
-ctx.drawLinearGradient(bg, start: CGPoint(x: body.minX, y: body.maxY), end: CGPoint(x: body.maxX, y: body.minY), options: [])
-// Soft top highlight.
-let glow = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
-                      colors: [color(0xffffff, 0.22), color(0xffffff, 0)] as CFArray, locations: [0, 1])!
-ctx.drawRadialGradient(glow, startCenter: CGPoint(x: 380, y: 860), startRadius: 0,
-                       endCenter: CGPoint(x: 380, y: 860), endRadius: 560, options: [])
+                    colors: [color(0x1c1c1e), color(0x000000)] as CFArray, locations: [0, 0.75])!
+ctx.drawLinearGradient(bg, start: CGPoint(x: 0, y: body.maxY), end: CGPoint(x: 0, y: body.minY), options: [])
 ctx.restoreGState()
+ctx.addPath(CGPath(roundedRect: body.insetBy(dx: 2, dy: 2), cornerWidth: 184, cornerHeight: 184, transform: nil))
+ctx.setStrokeColor(color(0xffffff, 0.14)); ctx.setLineWidth(4); ctx.strokePath()
 
-// Branch lines: a trunk with one branch curving out to the right.
-let trunkX: CGFloat = 400
-let bottom = CGPoint(x: trunkX, y: 290), top = CGPoint(x: trunkX, y: 734), side = CGPoint(x: 648, y: 590)
-ctx.setStrokeColor(color(0xffffff, 0.95))
-ctx.setLineWidth(46)
+// "Quiet branch": an all-white branch; only the active account's dot is lit.
+// (Coordinates are bottom-up: y = 1024 - y in the SVG mockup, design/logo/logo-5.svg.)
+let trunkX: CGFloat = 412
+let top = CGPoint(x: trunkX, y: 724), bottom = CGPoint(x: trunkX, y: 300), active = CGPoint(x: 612, y: 624)
+ctx.setStrokeColor(color(0xffffff))
+ctx.setLineWidth(40)
 ctx.setLineCap(.round)
 ctx.move(to: bottom); ctx.addLine(to: top); ctx.strokePath()
-ctx.move(to: CGPoint(x: trunkX, y: 380))
-ctx.addCurve(to: CGPoint(x: side.x, y: side.y - 70),
-             control1: CGPoint(x: trunkX, y: 500), control2: CGPoint(x: side.x, y: 430))
+ctx.move(to: CGPoint(x: trunkX, y: 364))
+ctx.addCurve(to: CGPoint(x: active.x, y: 568),
+             control1: CGPoint(x: trunkX, y: 476), control2: CGPoint(x: active.x, y: 444))
 ctx.strokePath()
 
-// Three nodes = three accounts, in the app's avatar colours.
-func node(_ p: CGPoint, _ c1: UInt32, _ c2: UInt32, r: CGFloat = 78) {
+// Two quiet accounts: white rings.
+for p in [top, bottom] {
+    let r: CGFloat = 62
     let rect = CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)
-    ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -8), blur: 18, color: color(0x000000, 0.35))
-    ctx.setFillColor(color(0xffffff)); ctx.fillEllipse(in: rect.insetBy(dx: -16, dy: -16))
-    ctx.restoreGState()
-    ctx.saveGState()
-    ctx.addEllipse(in: rect); ctx.clip()
-    let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: [color(c1), color(c2)] as CFArray, locations: [0, 1])!
-    ctx.drawLinearGradient(g, start: CGPoint(x: rect.minX, y: rect.maxY), end: CGPoint(x: rect.maxX, y: rect.minY), options: [])
-    ctx.restoreGState()
+    ctx.setFillColor(color(0x000000)); ctx.fillEllipse(in: rect)
+    ctx.setLineWidth(36); ctx.strokeEllipse(in: rect)
 }
-node(top, 0xa78bfa, 0x6366f1)
-node(side, 0x22d3ee, 0x3b82f6)
-node(bottom, 0xfbbf24, 0xf97316)
+// The active account: one coloured dot.
+ctx.setFillColor(color(0x000000)); ctx.fillEllipse(in: CGRect(x: active.x - 82, y: active.y - 82, width: 164, height: 164))
+ctx.setFillColor(color(0x0ea5e9)); ctx.fillEllipse(in: CGRect(x: active.x - 64, y: active.y - 64, width: 128, height: 128))
 
 NSGraphicsContext.restoreGraphicsState()
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out))

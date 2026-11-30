@@ -11,7 +11,6 @@
 #   - a notarytool profile (default name "pocket-album"; set NOTARY_PROFILE to use another)
 #       create: xcrun notarytool store-credentials <name> --apple-id <apple id> --team-id <team id>
 #
-# Optional: GITHUB_CLIENT_ID=Ov23… turns on "Sign in with browser" (GitHub OAuth App with Device Flow).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."

@@ -19,14 +19,14 @@ struct MenuBarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text("Your GitHub accounts")
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 10).padding(.top, 8).padding(.bottom, 4)
+            Text("Default account")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(Theme.text3)
+                .padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 4)
 
             if store.accounts.isEmpty {
                 Text("No accounts yet. Open Git Manager to add one.")
-                    .font(.system(size: 12.5)).foregroundStyle(.secondary)
+                    .font(.system(size: 12.5)).foregroundStyle(Theme.text2)
                     .padding(10)
             }
 
@@ -34,52 +34,47 @@ struct MenuBarView: View {
                 row(account)
             }
 
-            Divider().padding(.vertical, 6).padding(.horizontal, 8)
+            Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 6).padding(.horizontal, 8)
 
             menuButton("Clone a repo…", shortcut: "C") {
                 store.cloneAccountID = store.defaultAccount?.id
                 open(WindowID.clone)
             }
-            menuButton("Open Git Manager…", shortcut: "O") { open(WindowID.main) }
-            Divider().padding(.vertical, 6).padding(.horizontal, 8)
+            menuButton("Open Git Manager", shortcut: "O") { open(WindowID.main) }
+            Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 6).padding(.horizontal, 8)
             menuButton("Quit", shortcut: "Q", secondary: true) { NSApp.terminate(nil) }
         }
         .padding(6)
-        .frame(width: 320)
+        .frame(width: 300)
+        .background(Theme.bg)
         .onAppear { store.refresh() }
     }
 
     private func row(_ account: Account) -> some View {
         let isDefault = store.isDefault(account)
-        return HStack(spacing: 12) {
-            Avatar(account: account, size: 36)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(account.label).font(.system(size: 13, weight: .semibold))
-                Text(account.username).font(.system(size: 11.5)).foregroundStyle(.secondary)
-            }
-            Spacer()
+        let isHovered = hovered == account.id
+        return HStack(spacing: 10) {
+            AccountDot(account: account)
+            Text(account.label)
+                .font(.system(size: 13.5, weight: .medium))
+                .foregroundStyle(isDefault || isHovered ? Theme.text : Theme.text2)
+                .lineLimit(1)
+            Text(account.service).font(.system(size: 11.5)).foregroundStyle(Theme.text3).lineLimit(1)
+            Spacer(minLength: 6)
             if isDefault {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(Color.accentColor)
+                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.text)
                     .help("Default account")
-            } else if hovered == account.id {
+            } else if isHovered {
                 Button("Make default") {
                     store.confirmDefaultID = account.id
                     open(WindowID.confirmDefault)
                 }
-                .controlSize(.small)
+                .buttonStyle(PillButtonStyle(compact: true))
             }
         }
-        .padding(10)
-        .background(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .fill(isDefault ? Color.accentColor.opacity(0.12) : (hovered == account.id ? Color.primary.opacity(0.07) : .clear))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                .strokeBorder(isDefault ? Color.accentColor.opacity(0.28) : .clear)
-        )
+        .padding(.horizontal, 10)
+        .frame(height: 36)
+        .background(RoundedRectangle(cornerRadius: 8).fill(isDefault ? Theme.raised : (isHovered ? Theme.surface : .clear)))
         .contentShape(Rectangle())
         .onHover { hovered = $0 ? account.id : (hovered == account.id ? nil : hovered) }
     }
@@ -89,10 +84,10 @@ struct MenuBarView: View {
             HStack {
                 Text(title)
                 Spacer()
-                Text("⌘\(String(shortcut))").font(.system(size: 11)).foregroundStyle(.tertiary)
+                Text("⌘\(String(shortcut))").font(.system(size: 11)).foregroundStyle(Theme.text3)
             }
             .font(.system(size: 13))
-            .foregroundStyle(secondary ? .secondary : .primary)
+            .foregroundStyle(secondary ? Theme.text2 : Theme.text)
             .padding(.horizontal, 10).padding(.vertical, 6)
             .contentShape(Rectangle())
         }
@@ -110,7 +105,7 @@ private struct MenuRowStyle: ButtonStyle {
     @State private var hovering = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(RoundedRectangle(cornerRadius: 7).fill(hovering || configuration.isPressed ? Color.primary.opacity(0.07) : .clear))
+            .background(RoundedRectangle(cornerRadius: 7).fill(hovering || configuration.isPressed ? Theme.surface : .clear))
             .onHover { hovering = $0 }
     }
 }
@@ -146,8 +141,8 @@ struct ConfirmDefaultView: View {
         return VStack(alignment: .leading, spacing: 0) {
             Text("Make \(account.label) your default account?")
                 .font(.system(size: 17, weight: .bold))
-            (Text("New commits will use ") + Text(account.email).bold().foregroundColor(.primary)
-                + Text(", except in folders that already belong to another account."))
+            (Text("New commits will use ") + Text(account.email).bold().foregroundColor(.white)
+                + Text(", except in folders and on servers that belong to another account."))
                 .font(.system(size: 13.5)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
@@ -168,9 +163,10 @@ struct ConfirmDefaultView: View {
 
             HStack {
                 Spacer()
-                Button("Cancel") { close() }.keyboardShortcut(.cancelAction)
+                Button("Cancel") { close() }.keyboardShortcut(.cancelAction).buttonStyle(.pill)
                 Button("Make default") { apply(account) }
                     .keyboardShortcut(.defaultAction)
+                    .buttonStyle(.pillPrimary)
                     .disabled(!valid)
             }
             .padding(.top, 20)

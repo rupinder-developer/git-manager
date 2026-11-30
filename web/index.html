@@ -3,28 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Git Manager: every GitHub account in its place</title>
-  <meta name="description" content="A free, open-source Mac app for people with more than one GitHub account. Switch your default account safely, clone with the right account, and catch commits made with the wrong email.">
+  <title>Git Manager: every Git identity, one Mac</title>
+  <meta name="description" content="A free, open-source Mac app that gives each of your Git accounts its own SSH key and email. GitHub, GitLab, Bitbucket and Gitea.">
   <meta property="og:title" content="Git Manager for Mac">
-  <meta property="og:description" content="Personal, work and open-source GitHub accounts on one Mac, each in its place.">
-  <meta property="og:image" content="assets/og.png">
-  <meta name="theme-color" content="#312e81">
+  <meta property="og:description" content="Every Git identity. One Mac. GitHub, GitLab, Bitbucket and Gitea, each with its own key and email.">
+  <meta property="og:image" content="https://rupinder-developer.github.io/git-manager/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#000000">
   <link rel="icon" type="image/png" href="assets/icon-64.png">
   <link rel="apple-touch-icon" href="assets/icon-256.png">
   <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
-  <header class="nav">
+  <header class="nav" id="nav">
     <div class="wrap nav-inner">
-      <a class="brand" href="#top"><img src="assets/icon-64.png" alt="" width="28" height="28">Git Manager</a>
-      <nav>
-        <a href="#features">Features</a>
-        <a href="#how">How it works</a>
-        <a href="#faq">FAQ</a>
-        <a class="gh" href="https://github.com/rupinder-developer/git-manager" aria-label="Source code on GitHub">
-          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-          GitHub
-        </a>
+      <a class="brand" href="#top"><img src="assets/icon-64.png" alt="" width="24" height="24">Git Manager</a>
+      <nav aria-label="Main">
+        <a class="hide-sm" href="#features">Features</a>
+        <a class="hide-sm" href="#how">How it works</a>
+        <a class="hide-sm" href="#faq">FAQ</a>
+        <a href="https://github.com/rupinder-developer/git-manager">GitHub</a>
+        <a class="btn btn-sm primary" href="https://github.com/rupinder-developer/git-manager/releases/latest/download/GitManager.dmg">Download</a>
       </nav>
     </div>
   </header>
@@ -32,145 +32,130 @@
   <main id="top">
     <section class="hero">
       <div class="wrap">
-        <img class="hero-icon" src="assets/icon-256.png" alt="Git Manager app icon" width="128" height="128">
-        <h1>Every GitHub account,<br><span class="grad">in its right place.</span></h1>
-        <p class="lead">A free Mac app for people with more than one GitHub account. Personal, work and open source stay apart, so you always commit and push as the right you.</p>
+        <ul class="services" aria-label="Works with">
+          <li><i style="--c:#8b5cf6"></i>GitHub</li>
+          <li><i style="--c:#0ea5e9"></i>GitLab</li>
+          <li><i style="--c:#f59e0b"></i>Bitbucket</li>
+          <li><i style="--c:#ec4899"></i>Gitea</li>
+        </ul>
+        <h1>Every Git identity.<br><span class="dim">One Mac.</span></h1>
+        <p class="lead">Each account gets its own SSH key and email. Every commit goes out as the right you.</p>
         <div class="cta">
-          <a class="btn primary" href="https://github.com/rupinder-developer/git-manager/releases/latest/download/GitManager.dmg">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.15.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.23-.02 2.01-1.12 2.76-2.23.87-1.28 1.23-2.52 1.25-2.58-.03-.01-2.4-.92-2.42-3.65zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.09 1.75-.96 2.79 1.02.08 2.05-.52 2.68-1.27z"/></svg>
+          <a class="btn primary lg" href="https://github.com/rupinder-developer/git-manager/releases/latest/download/GitManager.dmg">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.82-.81-3-.79-1.54.02-2.96.9-3.76 2.28-1.6 2.78-.41 6.9 1.15 9.16.76 1.1 1.67 2.34 2.86 2.3 1.15-.05 1.58-.74 2.97-.74 1.38 0 1.77.74 2.98.72 1.24-.02 2.02-1.12 2.77-2.23.88-1.28 1.24-2.52 1.26-2.59-.03-.01-2.41-.93-2.44-3.68zM14.1 5.86c.63-.77 1.06-1.83.94-2.89-.91.04-2.01.61-2.66 1.37-.58.67-1.09 1.76-.96 2.8 1.02.08 2.05-.52 2.68-1.28z"/></svg>
             Download for Mac
           </a>
-          <a class="btn" href="https://github.com/rupinder-developer/git-manager">View source</a>
+          <a class="btn lg" href="https://github.com/rupinder-developer/git-manager">View source</a>
         </div>
-        <p class="meta">macOS 14 or later · Apple Silicon &amp; Intel · Notarized by Apple · Free &amp; open source (MIT)</p>
-        <figure class="shot hero-shot">
-          <img src="assets/screens/main.png" alt="Git Manager's main window showing three accounts: Personal, Work and Open source" width="1800" height="1240">
+        <p class="meta">Free &amp; open source · macOS 14+ · Notarized by Apple</p>
+      </div>
+      <div class="wrap wide">
+        <figure class="shot hero-shot reveal">
+          <img src="assets/screens/main.png" alt="Git Manager: four accounts in the sidebar, each with a colour dot, and the Work account open with its email, SSH key and folder" width="1600" height="1176">
         </figure>
       </div>
     </section>
 
-    <section class="strip">
-      <div class="wrap strip-inner">
-        <div><b>No GitHub CLI needed</b><span>Talks to GitHub directly</span></div>
-        <div><b>Uses your setup</b><span>Finds the keys you already have</span></div>
-        <div><b>Nothing by accident</b><span>Type “confirm” before big changes</span></div>
-        <div><b>Backed up</b><span>Your config is saved before any edit</span></div>
-      </div>
-    </section>
-
-    <section id="features" class="features">
+    <section class="features" id="features">
       <div class="wrap">
-        <article class="row">
-          <div class="copy">
-            <span class="eyebrow">Menu bar</span>
-            <h2>See which account is your default, at a glance.</h2>
-            <p>Click the menu bar icon to see your accounts and the one Git uses by default. Changing it is never a single click: you see exactly what changes and type <code>confirm</code>, so you can't switch identities by accident.</p>
-          </div>
-          <div class="pair">
-            <figure class="shot small"><img src="assets/screens/menu.png" alt="Menu bar dropdown with three accounts" loading="lazy"></figure>
-            <figure class="shot small"><img src="assets/screens/confirm.png" alt="Change default account dialog asking to type confirm" loading="lazy"></figure>
-          </div>
-        </article>
-
-        <article class="row reverse">
-          <div class="copy">
-            <span class="eyebrow">First launch</span>
-            <h2>Works with the setup you already have.</h2>
-            <p>Already juggling two SSH keys? Git Manager checks each key with GitHub, reads your <code>~/.ssh/config</code> and Git folder rules, and shows what it found as simple cards. Keep the ones you want. Nothing changes until you say so.</p>
-          </div>
-          <figure class="shot"><img src="assets/screens/welcome.png" alt="We found 2 GitHub accounts on this Mac" loading="lazy"></figure>
-        </article>
-
-        <article class="row">
-          <div class="copy">
-            <span class="eyebrow">Clone</span>
-            <h2>Clone with the right account, into the right folder.</h2>
-            <p>Pick an account, search its repos (including organisations), and Git Manager clones with that account's SSH key. Before anything happens, it shows where the repo will go and which email its commits will use.</p>
-          </div>
-          <figure class="shot"><img src="assets/screens/clone.png" alt="Clone repository window" loading="lazy"></figure>
-        </article>
-
-        <article class="row reverse">
-          <div class="copy">
-            <span class="eyebrow">Wrong email check</span>
-            <h2>Catches commits made as the wrong you.</h2>
-            <p>If a work repo is committing with your personal email, Git Manager tells you in plain words and fixes the setting. It can also correct commits that are still only on your Mac. Commits already on GitHub are never rewritten.</p>
-          </div>
-          <figure class="shot"><img src="assets/screens/fix.png" alt="Fix wrong email dialog" loading="lazy"></figure>
-        </article>
-      </div>
-    </section>
-
-    <section id="how" class="how">
-      <div class="wrap">
-        <h2 class="center">How it works</h2>
-        <p class="center sub">No magic, no background daemons. Git Manager writes standard Git settings you could write by hand and always shows you the change first.</p>
-        <div class="grid">
-          <div class="card">
-            <div class="num">1</div>
-            <h3>One account per folder</h3>
-            <p>Each account owns folders like <code>~/work</code>. Git loads that account's name, email and SSH key for every repo inside, using Git's built-in <code>includeIf</code>.</p>
-          </div>
-          <div class="card">
-            <div class="num">2</div>
-            <h3>A default for everything else</h3>
-            <p>Repos outside those folders use your default account, set in <code>~/.gitconfig</code>. The menu bar always shows which one it is.</p>
-          </div>
-          <div class="card">
-            <div class="num">3</div>
-            <h3>The right key, every push</h3>
-            <p>Each account pushes with its own SSH key through <code>core.sshCommand</code>, so GitHub always sees the account you meant.</p>
-          </div>
-          <div class="card">
-            <div class="num">4</div>
-            <h3>Private by design</h3>
-            <p>Everything stays on your Mac. Optional GitHub tokens live in your Keychain, and a backup of your config is saved before every change.</p>
-          </div>
+        <h2 class="reveal">What it does</h2>
+        <div class="rows reveal">
+          <div class="row"><span class="k">Default</span><span class="v">Always shown in the menu bar. Type <code>confirm</code> to change it.</span></div>
+          <div class="row"><span class="k">Folders</span><span class="v">Give <code>~/work</code> to your work account. Every repo inside follows.</span></div>
+          <div class="row"><span class="k">Services</span><span class="v">GitLab repos push with your GitLab key. Automatically.</span></div>
+          <div class="row"><span class="k">Clone</span><span class="v">Pick an account, pick a repo. Right key, right folder.</span></div>
+          <div class="row"><span class="k">Wrong email</span><span class="v">Caught before you push, fixed in one click.</span></div>
+          <div class="row"><span class="k">Your setup</span><span class="v">Finds the SSH keys you already have. Changes nothing until you say so.</span></div>
         </div>
       </div>
     </section>
 
-    <section id="faq" class="faq">
+    <section class="gallery">
+      <div class="wrap wide">
+        <div class="trio">
+          <figure class="shot reveal"><img src="assets/screens/menu.png" alt="Menu bar dropdown with the default account checked" loading="lazy"><figcaption>Menu bar</figcaption></figure>
+          <figure class="shot reveal"><img src="assets/screens/clone.png" alt="Clone window with an account picker and repo list" loading="lazy"><figcaption>Clone</figcaption></figure>
+          <figure class="shot reveal"><img src="assets/screens/confirm.png" alt="Change default account dialog asking you to type confirm" loading="lazy"><figcaption>Change default</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="how" id="how">
+      <div class="wrap split">
+        <div class="reveal">
+          <h2>Plain Git config.</h2>
+          <p class="lead left">No daemon, no magic. Delete the app and everything keeps working.</p>
+        </div>
+        <div class="code reveal" aria-label="Example of the Git configuration Git Manager writes">
+          <div class="code-bar"><span></span><span></span><span></span><b>~/.gitconfig</b></div>
+<pre><span class="c">[user]</span>
+    email = jane@hey.dev
+
+<span class="c">[includeIf "hasconfig:remote.*.url:git@gitlab.com:*/**"]</span>
+    path = ~/.config/git-manager/client.gitconfig
+
+<span class="c">[includeIf "gitdir:~/work/"]</span>
+    path = ~/.config/git-manager/work.gitconfig</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="faq" id="faq">
       <div class="wrap narrow">
-        <h2 class="center">Questions</h2>
-        <details open>
-          <summary>Do I need the GitHub CLI or anything else installed?</summary>
-          <p>No. Git Manager talks to GitHub directly. It only needs Git, which comes with Apple's free Command Line Tools. If they're missing, the app offers to install them for you. If you do have the GitHub CLI, you can import its login with one click.</p>
+        <h2 class="reveal">Questions</h2>
+        <details>
+          <summary>Which services work?</summary>
+          <p>GitHub and GitHub Enterprise, GitLab (including self-managed), Bitbucket Cloud, and Gitea or Forgejo servers like Codeberg.</p>
         </details>
         <details>
-          <summary>Will it mess up my existing setup?</summary>
-          <p>It starts by only reading: it scans your keys and config and changes nothing until you confirm. Every change shows the exact settings first and saves a backup to <code>~/.config/git-manager/backups</code>.</p>
+          <summary>Do I need the GitHub CLI?</summary>
+          <p>No. Git Manager talks to each service directly. It only needs Apple's free Command Line Tools, and offers to install them if they're missing.</p>
         </details>
         <details>
-          <summary>Do I have to sign in to GitHub?</summary>
-          <p>No. SSH keys are enough to commit and push. Signing in (with a token or your GitHub CLI login) is optional and lets the app list your repos when cloning and upload new SSH keys for you.</p>
+          <summary>Will it touch my existing setup?</summary>
+          <p>Only when you confirm. Every change is shown first and <code>~/.gitconfig</code> is backed up before it's edited.</p>
         </details>
         <details>
-          <summary>Does it rewrite my Git history?</summary>
-          <p>Only if you ask, and only for commits that exist on your Mac alone. Commits that are already on GitHub are never touched.</p>
-        </details>
-        <details>
-          <summary>How do I uninstall it?</summary>
-          <p>Quit it and drag it to the Trash. Your Git settings keep working without the app, because they're plain Git config.</p>
+          <summary>Does it rewrite history?</summary>
+          <p>Only commits that are still on your Mac, and only if you ask. Pushed commits are never touched.</p>
         </details>
       </div>
     </section>
 
     <section class="final">
       <div class="wrap center">
-        <img src="assets/icon-256.png" alt="" width="88" height="88">
-        <h2>Ready to stop committing as the wrong you?</h2>
-        <a class="btn primary" href="https://github.com/rupinder-developer/git-manager/releases/latest/download/GitManager.dmg">Download for Mac</a>
-        <p class="meta">Free forever. Open source under the MIT License.</p>
+        <img src="assets/icon-256.png" alt="" width="80" height="80">
+        <h2>Stop committing as the wrong you.</h2>
+        <a class="btn primary lg" href="https://github.com/rupinder-developer/git-manager/releases/latest/download/GitManager.dmg">Download for Mac</a>
+        <p class="meta">Free forever · MIT License</p>
       </div>
     </section>
   </main>
 
   <footer>
     <div class="wrap foot">
-      <span>© 2026 Rupinder Singh · MIT License</span>
-      <span><a href="https://github.com/rupinder-developer/git-manager">Source</a> · <a href="https://github.com/rupinder-developer/git-manager/releases">Releases</a> · <a href="https://github.com/rupinder-developer/git-manager/issues">Report a problem</a></span>
+      <span class="brand small"><img src="assets/icon-64.png" alt="" width="18" height="18">Git Manager</span>
+      <span class="links"><a href="https://github.com/rupinder-developer/git-manager">Source</a><a href="https://github.com/rupinder-developer/git-manager/releases">Releases</a><a href="https://github.com/rupinder-developer/git-manager/issues">Report a problem</a></span>
+      <span class="muted">© 2026 Rupinder Singh</span>
     </div>
   </footer>
+
+  <script>
+    (function () {
+      var nav = document.getElementById('nav');
+      var onScroll = function () { nav.classList.toggle('scrolled', scrollY > 8); };
+      addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+      var els = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        els.forEach(function (el) { el.classList.add('in'); });
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+      els.forEach(function (el) { io.observe(el); });
+    })();
+  </script>
 </body>
 </html>

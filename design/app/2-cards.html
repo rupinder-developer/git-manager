@@ -1,0 +1,81 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Direction 2 · Identity cards</title>
+<style>
+:root{--ink:#16161d;--ink2:#6b6b78;--ink3:#a3a3b0;--line:rgba(20,20,40,.08)}
+*{box-sizing:border-box}body{margin:0;font:13px/1.4 -apple-system,"SF Pro Text",sans-serif;color:var(--ink);background:linear-gradient(135deg,#e6e4f5,#f3e8f1 50%,#e3edf5);-webkit-font-smoothing:antialiased;width:1360px;height:880px;position:relative}
+.win{position:absolute;left:56px;top:48px;width:1000px;height:680px;border-radius:14px;overflow:hidden;display:flex;background:#f6f6f9;box-shadow:0 0 0 .5px rgba(0,0,0,.25),0 30px 80px -20px rgba(30,30,80,.35)}
+.side{width:250px;padding:14px 14px;display:flex;flex-direction:column;gap:8px;background:#efeff4;border-right:1px solid var(--line)}
+.lights{display:flex;gap:8px;padding:2px 4px 16px}.lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.lights i:nth-child(2){background:#febc2e}.lights i:nth-child(3){background:#28c840}
+.mini{height:62px;border-radius:12px;padding:10px 12px;color:#fff;position:relative;display:flex;align-items:center;gap:10px;box-shadow:0 6px 16px -8px rgba(0,0,0,.4)}
+.mini .av{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-weight:700;border:1.5px solid rgba(255,255,255,.6)}
+.mini b{display:block;font-size:13.5px}.mini small{opacity:.85;font-size:11px}
+.mini.on{outline:2.5px solid #0a84ff;outline-offset:2px}
+.mini .badge{position:absolute;right:10px;top:9px;font-size:9.5px;font-weight:800;letter-spacing:.08em;background:rgba(255,255,255,.25);padding:2px 6px;border-radius:5px}
+.mini .warn{position:absolute;right:10px;bottom:10px;width:9px;height:9px;border-radius:50%;background:#fde047;box-shadow:0 0 0 2px rgba(0,0,0,.15)}
+.g1{background:linear-gradient(135deg,#8b5cf6,#4f46e5)}.g2{background:linear-gradient(135deg,#06b6d4,#2563eb)}.g3{background:linear-gradient(135deg,#f59e0b,#ea580c)}.g4{background:linear-gradient(135deg,#ec4899,#be185d)}
+.add{height:44px;border-radius:12px;border:1.5px dashed rgba(0,0,0,.18);display:grid;place-items:center;color:var(--ink2);font-weight:600}
+.main{flex:1;padding:26px 36px;overflow:hidden}
+.pass{height:200px;border-radius:20px;padding:22px 26px;color:#fff;position:relative;overflow:hidden;box-shadow:0 24px 50px -24px rgba(37,99,235,.7)}
+.pass::after{content:"";position:absolute;right:-80px;top:-120px;width:340px;height:340px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.28),transparent)}
+.pass .top{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700;letter-spacing:.12em;opacity:.9}
+.pass .who{display:flex;align-items:center;gap:16px;margin-top:22px}
+.pass .av{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.7);display:grid;place-items:center;font-size:24px;font-weight:700}
+.pass h1{margin:0;font-size:28px;letter-spacing:-.02em}.pass .u{opacity:.85}
+.pass .foot{position:absolute;left:26px;right:26px;bottom:18px;display:flex;gap:28px;font-size:11px}
+.pass .foot span{opacity:.7;display:block;font-size:10px;letter-spacing:.08em;font-weight:700}
+.pass .foot b{font-family:ui-monospace,"SF Mono",monospace;font-size:12px;font-weight:500}
+.acts{display:flex;gap:8px;margin-top:16px}
+.btn{height:32px;padding:0 14px;border-radius:9px;display:flex;align-items:center;font-weight:600;background:#fff;border:1px solid var(--line)}
+.btn.p{background:#16161d;color:#fff;border-color:#16161d}
+.alert{display:flex;align-items:center;gap:12px;margin-top:16px;padding:11px 14px;border-radius:12px;background:#fff;border:1px solid #fdba74;box-shadow:0 4px 14px -8px rgba(249,115,22,.5)}
+.alert .ic{width:26px;height:26px;border-radius:8px;background:#f97316;color:#fff;display:grid;place-items:center;font-weight:800}
+.alert span{color:var(--ink2);font-size:12px;display:block}.alert .fix{margin-left:auto;font-weight:700;color:#ea580c}
+.used{margin-top:20px}
+.used h3{margin:0 0 10px;font-size:12px;color:var(--ink2);font-weight:600}
+.map{display:flex;gap:10px;flex-wrap:wrap}
+.place{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:200px}
+.place b{display:block;font-family:ui-monospace,"SF Mono",monospace;font-size:12.5px}.place small{color:var(--ink2)}
+.place.new{border-style:dashed;color:#0a84ff;font-weight:600;display:grid;place-items:center;min-width:140px}
+.menu{position:absolute;left:1010px;top:120px;width:300px;border-radius:14px;padding:10px;background:rgba(250,250,252,.94);box-shadow:0 0 0 .5px rgba(0,0,0,.2),0 24px 60px -12px rgba(0,0,0,.35)}
+.menu .h{font-size:11px;font-weight:600;color:var(--ink2);padding:2px 4px 8px}
+.stack .mini{height:52px;margin-bottom:6px}.stack .mini .av{width:30px;height:30px;font-size:12px}
+.ma{display:flex;justify-content:space-between;padding:6px 6px;color:var(--ink)}.ma span{color:var(--ink3)}
+.sep{height:1px;background:var(--line);margin:6px 2px}
+.mbar{position:absolute;left:1010px;top:92px;width:300px;height:22px;display:flex;justify-content:flex-end;gap:14px;align-items:center;font-size:12px;font-weight:500;color:#333}
+.mbar b{background:rgba(0,0,0,.12);padding:2px 8px;border-radius:5px}
+.label{position:absolute;left:56px;bottom:40px;font:600 15px/1.4 -apple-system,"SF Pro Text",sans-serif;color:#333}.label span{font-weight:400;color:#666;margin-left:8px}
+</style></head><body>
+<div class="win">
+  <aside class="side">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <div class="mini g1"><div class="av">P</div><div><b>Personal</b><small>GitHub</small></div><span class="badge">DEFAULT</span></div>
+    <div class="mini g2 on"><div class="av">W</div><div><b>Work</b><small>GitHub</small></div><span class="warn"></span></div>
+    <div class="mini g3"><div class="av">OS</div><div><b>Open source</b><small>GitHub</small></div></div>
+    <div class="mini g4"><div class="av">C</div><div><b>Client</b><small>GitLab</small></div></div>
+    <div class="add">＋ Add account</div>
+  </aside>
+  <section class="main">
+    <div class="pass g2">
+      <div class="top"><span>GITHUB</span><span>● CONNECTED</span></div>
+      <div class="who"><div class="av">W</div><div><h1>Work</h1><div class="u">jane-acme · Jane Appleseed</div></div></div>
+      <div class="foot"><div><span>COMMITS AS</span><b>jane@acme.com</b></div><div><span>SSH KEY</span><b>id_ed25519_work</b></div><div><span>SIGN-IN</span><b>Token ✓</b></div></div>
+    </div>
+    <div class="acts"><div class="btn p">↓ Clone a repo</div><div class="btn">Make default</div><div class="btn">Edit</div><div class="btn">⋯</div></div>
+    <div class="alert"><div class="ic">!</div><div><b>billing is using the wrong email</b><span>2 commits on this Mac use jane@hey.dev</span></div><div class="fix">Fix →</div></div>
+    <div class="used"><h3>Where this identity is used</h3>
+      <div class="map"><div class="place"><b>~/work</b><small>12 repos</small></div><div class="place"><b>~/clients/acme</b><small>3 repos</small></div><div class="place new">＋ Folder</div></div>
+    </div>
+  </section>
+</div>
+<div class="mbar"><span>⌁</span><b>⑂ Personal</b><span>Wi‑Fi</span><span>Mon 9:41</span></div>
+<div class="menu"><div class="h">Your identities</div>
+  <div class="stack">
+    <div class="mini g1"><div class="av">P</div><div><b>Personal</b><small>jane-codes</small></div><span class="badge">DEFAULT</span></div>
+    <div class="mini g2"><div class="av">W</div><div><b>Work</b><small>jane-acme</small></div></div>
+    <div class="mini g3"><div class="av">OS</div><div><b>Open source</b><small>jane-oss</small></div></div>
+    <div class="mini g4"><div class="av">C</div><div><b>Client</b><small>GitLab</small></div></div>
+  </div>
+  <div class="sep"></div><div class="ma">Clone a repo…<span>⌘C</span></div><div class="ma">Open Git Manager<span>⌘O</span></div>
+</div>
+<div class="label">2 · Identity cards<span>Each account is a colourful pass, like Apple Wallet. Bold, memorable, easy to tell apart.</span></div>
+</body></html>

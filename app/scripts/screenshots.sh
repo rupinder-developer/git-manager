@@ -4,8 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 APP="$(pwd)/dist/Git Manager.app"
-OUT="$(cd ../web/assets && pwd)/screens"
-mkdir -p "$OUT"
+ROOT_OUT="$(cd ../web/assets && pwd)/screens"
 LIST="$(mktemp -d)/windows.swift"
 cat > "$LIST" <<'EOF'
 import CoreGraphics
@@ -29,7 +28,7 @@ SWIFT
 shoot() {
   local screen="$1" title="$2" file="$3"
   pkill -x GitManager 2>/dev/null || true; sleep 1
-  open -n "$APP" --args --demo --demo-screen "$screen"
+  open -n "$APP" --args --demo --demo-screen "$screen" --demo-appearance "$LOOK"
   sleep 6
   local id
   id=$(swift "$LIST" | awk -F'\t' -v t="$title" '$2 == t { print $1; exit }')
@@ -45,10 +44,17 @@ shoot() {
   echo "Saved $file"
 }
 
-shoot main    "Work"                   main.png
-shoot menu    "Menu"                   menu.png notitle
-shoot confirm "Change Default Account" confirm.png
-shoot clone   "Clone Repository"       clone.png
-shoot fix     "Work"                   fix.png
-shoot welcome "Git Manager"            welcome.png
+# The app has one look (black mono), so there is one set of screenshots.
+for LOOK in dark; do
+  OUT="$ROOT_OUT"
+  mkdir -p "$OUT"
+  shoot main    "Git Manager"            main.png
+  shoot gitlab  "Git Manager"            gitlab.png
+  shoot menu    "Menu"                   menu.png notitle
+  shoot confirm "Change Default Account" confirm.png
+  shoot clone   "Clone Repository"       clone.png
+  shoot fix     "Git Manager"            fix.png
+  shoot welcome "Git Manager"            welcome.png
+  shoot add     "Git Manager"            add.png
+done
 pkill -x GitManager 2>/dev/null || true
