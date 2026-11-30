@@ -29,7 +29,10 @@ shoot() {
   local screen="$1" title="$2" file="$3"
   pkill -x GitManager 2>/dev/null || true; sleep 1
   open -n "$APP" --args --demo --demo-screen "$screen" --demo-appearance "$LOOK"
-  sleep 6
+  sleep 5
+  # Bring the app to the front so windows are captured focused (coloured traffic lights).
+  osascript -e 'tell application id "app.gitmanager.mac" to activate' >/dev/null 2>&1 || true
+  sleep 1
   local id
   id=$(swift "$LIST" | awk -F'\t' -v t="$title" '$2 == t { print $1; exit }')
   [[ -n "$id" ]] || { echo "No window \"$title\" for $screen" >&2; return 1; }

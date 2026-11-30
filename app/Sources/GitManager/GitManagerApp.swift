@@ -136,7 +136,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         Task { @MainActor in await store.checkEmails() }
-        guard !Demo.isOn else { return }
+        if Demo.isOn {
+            // Screenshots: make the demo's window key so it's captured focused (coloured traffic lights).
+            let title = ["confirm": "Change Default Account", "clone": "Clone Repository", "menu": "Menu"][Demo.screen ?? ""] ?? "Git Manager"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                NSApp.activate(ignoringOtherApps: true)
+                NSApp.windows.first { $0.isVisible && $0.title == title }?.makeKeyAndOrderFront(nil)
+            }
+            return
+        }
         // `GitManager --update-now`: check, download and install straight away (for testing releases).
         if CommandLine.arguments.contains("--update-now") {
             Task { @MainActor in
