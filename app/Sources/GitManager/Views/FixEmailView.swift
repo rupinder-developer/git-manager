@@ -79,7 +79,11 @@ struct FixEmailView: View {
     }
 
     private var lead: some View {
-        let folder = account.flatMap { store.folders(for: $0).first(where: { issue.repo.hasPrefix(Shell.expand($0)) }) }
+        let folder = account.flatMap { a in
+            store.folders(for: a)
+                .filter { issue.repo == Shell.expand($0) || issue.repo.hasPrefix(Shell.expand($0) + "/") }
+                .max { Shell.expand($0).count < Shell.expand($1).count }
+        }
         let where_ = folder.map { "in your \(account?.label ?? "") folder (\($0))" } ?? "set up for \(account?.label ?? "this account")"
         let wrong = issue.commits.first?.email ?? issue.effective ?? "another email"
         return (Text("This repo is \(where_), so commits should use ")

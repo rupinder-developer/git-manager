@@ -157,4 +157,239 @@ final class IntegrationTests: XCTestCase {
         XCTAssertNotNil(try? FileManager.default.destinationOfSymbolicLink(atPath: GitConfig.globalFile))
         XCTAssertTrue(try String(contentsOfFile: real, encoding: .utf8).contains("codeberg.org"))
     }
+
+    // MARK: Nested folders
+
+    private func folderConfig(_ name: String, email: String, key: String) throws -> String {
+        let path = GitConfig.appConfigDir + "/\(name).gitconfig"
+        try? FileManager.default.createDirectory(atPath: GitConfig.appConfigDir, withIntermediateDirectories: true)
+        try GitConfig.setFile(path, "user.email", email)
+        try GitConfig.setFile(path, "core.sshCommand", GitConfig.sshCommand(forKey: key))
+        return path
+    }
+
+    private func identity(_ repo: String) -> (email: String?, key: String?) {
+        (GitConfig.repo(repo, "user.email"), GitConfig.keyPath(fromSSHCommand: GitConfig.repo(repo, "core.sshCommand")))
+    }
+
+    /// Subfolder added before its parent: after sorting, the subfolder still wins, for the email and the SSH key.
+    func testSubfolderWinsWhateverOrderFoldersAreAdded() throws {
+        try GitConfig.setGlobal("user.email", "default@test.dev")
+        let workCfg = try folderConfig("work", email: work.email, key: "~/.ssh/id_rsa")
+        let personalCfg = try folderConfig("personal", email: personal.email, key: "~/.ssh/id_rsa_personal")
+        let inSub = makeRepo("~/code/personal/site", localEmail: nil, commits: [])
+        let inParent = makeRepo("~/code/api", localEmail: nil, commits: [])
+        let outside = makeRepo("~/elsewhere/x", localEmail: nil, commits: [])
+
+        // Wrong order without sorting: the parent wins (this is the bug being fixed).
+        try GitConfig.addFolderRule(folder: "~/code/personal", configPath: personalCfg)
+        try GitConfig.addFolderRule(folder: "~/code", configPath: workCfg)
+        XCTAssertEqual(identity(inSub).email, work.email, "precondition: unsorted, the parent overrides")
+
+        try GitConfig.sortFolderRules()
+        XCTAssertEqual(GitConfig.folderRules().map(\.folder), ["~/code", "~/code/personal"])
+        XCTAssertEqual(identity(inSub).email, personal.email)
+        XCTAssertEqual(identity(inSub).key, Shell.expand("~/.ssh/id_rsa_personal"))
+        XCTAssertEqual(identity(inParent).email, work.email)
+        XCTAssertEqual(identity(inParent).key, Shell.expand("~/.ssh/id_rsa"))
+        XCTAssertEqual(identity(outside).email, "default@test.dev")
+        XCTAssertNil(identity(outside).key)
+
+        // A repo cloned into the subfolder after the rules exist gets the subfolder's account too.
+        let cloned = Shell.expand("~/code/personal/cloned")
+        XCTAssertTrue(Shell.git(["clone", "-q", inParent, cloned]).ok)
+        XCTAssertEqual(identity(cloned).email, personal.email)
+        XCTAssertEqual(identity(cloned).key, Shell.expand("~/.ssh/id_rsa_personal"))
+    }
+
+    func testRightOrderIsLeftUntouched() throws {
+        try GitConfig.addFolderRule(folder: "~/code", configPath: "~/.config/git-manager/work.gitconfig")
+        try GitConfig.addFolderRule(folder: "~/code/personal", configPath: "~/.config/git-manager/personal.gitconfig")
+        try GitConfig.addFolderRule(folder: "~/oss", configPath: "~/.config/git-manager/oss.gitconfig")
+        let before = try String(contentsOfFile: GitConfig.globalFile, encoding: .utf8)
+        try GitConfig.sortFolderRules()
+        XCTAssertEqual(try String(contentsOfFile: GitConfig.globalFile, encoding: .utf8), before, "no rewrite when already in order")
+    }
+
+    func testDeepChainsAndSiblings() throws {
+        for (folder, name) in [("~/a/b/c", "c"), ("~/z", "z"), ("~/a", "a"), ("~/a/b", "b"), ("~/a/b2", "b2")] {
+            try GitConfig.addFolderRule(folder: folder, configPath: "~/.config/git-manager/\(name).gitconfig")
+        }
+        try GitConfig.sortFolderRules()
+        let order = GitConfig.folderRules().map(\.folder)
+        func pos(_ f: String) -> Int { order.firstIndex(of: f)! }
+        XCTAssertLessThan(pos("~/a"), pos("~/a/b"))
+        XCTAssertLessThan(pos("~/a/b"), pos("~/a/b/c"))
+        XCTAssertLessThan(pos("~/a"), pos("~/a/b2"))
+        XCTAssertEqual(Set(order), ["~/a/b/c", "~/z", "~/a", "~/a/b", "~/a/b2"], "no rule lost or duplicated")
+        // Sorting again changes nothing.
+        let once = try String(contentsOfFile: GitConfig.globalFile, encoding: .utf8)
+        try GitConfig.sortFolderRules()
+        XCTAssertEqual(try String(contentsOfFile: GitConfig.globalFile, encoding: .utf8), once)
+    }
+
+    /// A similar name is not a subfolder: ~/code-old is not inside ~/code.
+    func testSimilarNamesAreNotNested() throws {
+        try GitConfig.addFolderRule(folder: "~/code-old", configPath: "~/.config/git-manager/old.gitconfig")
+        try GitConfig.addFolderRule(folder: "~/code", configPath: "~/.config/git-manager/work.gitconfig")
+        try GitConfig.sortFolderRules()
+        XCTAssertEqual(GitConfig.folderRules().map(\.folder), ["~/code-old", "~/code"])
+    }
+
+    /// Everything that isn't a folder rule keeps its place, and server rules stay ahead of folder rules.
+    func testSortKeepsTheRestOfTheFile() throws {
+        try GitConfig.setGlobal("user.email", "default@test.dev")
+        let gitlabCfg = try folderConfig("gitlab", email: "me@gitlab.dev", key: "~/.ssh/id_gitlab")
+        let personalCfg = try folderConfig("personal", email: personal.email, key: "~/.ssh/id_rsa_personal")
+        let workCfg = try folderConfig("work", email: work.email, key: "~/.ssh/id_rsa")
+        let text = """
+        # My settings
+        [user]
+        \tname = Me
+        \temail = default@test.dev
+
+        [alias]
+        \tst = status
+        [includeIf "gitdir:~/code/personal/"]
+        \tpath = \(personalCfg)
+
+        # keep this comment
+        [core]
+        \teditor = vim
+        [includeIf "gitdir:~/code/"]
+        \tpath = \(workCfg)
+        [includeIf "onbranch:main"]
+        \tpath = ~/main.gitconfig
+
+        """
+        try text.write(toFile: GitConfig.globalFile, atomically: true, encoding: .utf8)
+        try GitConfig.addHostRule(host: "gitlab.com", configPath: gitlabCfg)
+        let before = try String(contentsOfFile: GitConfig.globalFile, encoding: .utf8)
+        try GitConfig.sortFolderRules()
+
+        let out = try String(contentsOfFile: GitConfig.globalFile, encoding: .utf8)
+        XCTAssertTrue(Shell.git(["config", "--global", "--list"]).ok)
+        XCTAssertEqual(GitConfig.folderRules().filter(\.isGitDirRule).map(\.folder), ["~/code", "~/code/personal"])
+        let nonFolder = { (s: String) in s.components(separatedBy: "\n").filter { !$0.contains("gitdir:") && !$0.contains(".gitconfig") && !$0.isEmpty } }
+        XCTAssertNotEqual(out, before, "the rules were reordered")
+        XCTAssertEqual(nonFolder(out), nonFolder(before), "every other line kept, in the same order")
+        XCTAssertEqual(out.components(separatedBy: "\n").sorted(), before.components(separatedBy: "\n").sorted(), "no line added or lost")
+        for kept in ["# My settings", "st = status", "# keep this comment", "editor = vim", "onbranch:main", "hasconfig:remote.*.url:git@gitlab.com"] {
+            XCTAssertTrue(out.contains(kept), kept)
+        }
+        XCTAssertTrue(out.hasSuffix("\n"))
+        XCTAssertLessThan(out.range(of: "hasconfig")!.lowerBound, out.range(of: "gitdir:")!.lowerBound, "server rules before folder rules")
+        XCTAssertLessThan(out.range(of: "# My settings")!.lowerBound, out.range(of: "[alias]")!.lowerBound)
+        XCTAssertLessThan(out.range(of: "[alias]")!.lowerBound, out.range(of: "[core]")!.lowerBound)
+
+        // Folders still beat servers, and the subfolder still beats its parent.
+        let repo = makeRepo("~/code/personal/gl", localEmail: nil, commits: [])
+        Shell.git(["remote", "add", "origin", "git@gitlab.com:me/gl.git"], cwd: repo)
+        XCTAssertEqual(identity(repo).email, personal.email)
+        let glRepo = makeRepo("~/elsewhere/gl", localEmail: nil, commits: [])
+        Shell.git(["remote", "add", "origin", "git@gitlab.com:me/gl.git"], cwd: glRepo)
+        XCTAssertEqual(identity(glRepo).email, "me@gitlab.dev")
+    }
+
+    /// Removing a folder re-sorts too, which also repairs a ~/.gitconfig put in the wrong order by hand.
+    func testRemovingAFolderRepairsHandEditedOrder() throws {
+        let personalCfg = try folderConfig("personal", email: personal.email, key: "~/.ssh/id_rsa_personal")
+        let workCfg = try folderConfig("work", email: work.email, key: "~/.ssh/id_rsa")
+        let hand = """
+        [includeIf "gitdir:~/code/personal/"]
+        \tpath = \(personalCfg)
+        [includeIf "gitdir:~/code/"]
+        \tpath = \(workCfg)
+        [includeIf "gitdir:~/tmp/"]
+        \tpath = ~/.config/git-manager/tmp.gitconfig
+        """
+        try hand.write(toFile: GitConfig.globalFile, atomically: true, encoding: .utf8)
+        let repo = makeRepo("~/code/personal/r", localEmail: nil, commits: [])
+        XCTAssertEqual(identity(repo).email, work.email, "precondition: hand-edited wrong order")
+
+        let tmp = try XCTUnwrap(GitConfig.folderRules().first { $0.folder == "~/tmp" })
+        try GitConfig.removeFolderRule(tmp)
+        try GitConfig.sortFolderRules()
+        XCTAssertEqual(identity(repo).email, personal.email)
+        XCTAssertEqual(identity(repo).key, Shell.expand("~/.ssh/id_rsa_personal"))
+        XCTAssertFalse(GitConfig.folderRules().contains { $0.folder == "~/tmp" })
+    }
+
+    /// Removing a rule leaves an empty section behind; adding that folder again reuses it in its old place.
+    func testReAddedFolderInOldEmptySectionStillSorts() throws {
+        let personalCfg = try folderConfig("personal", email: personal.email, key: "~/.ssh/id_rsa_personal")
+        let workCfg = try folderConfig("work", email: work.email, key: "~/.ssh/id_rsa")
+        try GitConfig.addFolderRule(folder: "~/code/personal", configPath: personalCfg)
+        let rule = try XCTUnwrap(GitConfig.folderRules().first)
+        try GitConfig.removeFolderRule(rule)
+        try GitConfig.addFolderRule(folder: "~/code", configPath: workCfg)
+        try GitConfig.addFolderRule(folder: "~/code/personal", configPath: personalCfg)   // lands in the old, earlier section
+        try GitConfig.sortFolderRules()
+        let repo = makeRepo("~/code/personal/r", localEmail: nil, commits: [])
+        XCTAssertEqual(identity(repo).email, personal.email)
+        XCTAssertTrue(Shell.git(["config", "--global", "--list"]).ok)
+    }
+
+    func testSortFollowsSymlinkedGitconfig() throws {
+        let real = Shell.expand("~/dotfiles/gitconfig")
+        try FileManager.default.createDirectory(atPath: Shell.expand("~/dotfiles"), withIntermediateDirectories: true)
+        try "[includeIf \"gitdir:~/code/personal/\"]\n\tpath = ~/p\n[includeIf \"gitdir:~/code/\"]\n\tpath = ~/w\n"
+            .write(toFile: real, atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(atPath: GitConfig.globalFile, withDestinationPath: real)
+        try GitConfig.sortFolderRules()
+        XCTAssertNotNil(try? FileManager.default.destinationOfSymbolicLink(atPath: GitConfig.globalFile), "still a link")
+        XCTAssertEqual(GitConfig.folderRules().map(\.folder), ["~/code", "~/code/personal"])
+    }
+
+    func testCaseAndIgnoreCaseRules() throws {
+        let text = "[includeIf \"gitdir/i:~/Code/Personal/\"]\n\tpath = ~/p\n[includeIf \"gitdir:~/code/\"]\n\tpath = ~/w\n"
+        let sorted = GitConfig.sortedFolderRules(in: text)
+        XCTAssertLessThan(sorted.range(of: "gitdir:~/code/")!.lowerBound, sorted.range(of: "gitdir/i:~/Code/Personal/")!.lowerBound)
+    }
+
+    /// The app decides who owns a repo the same way Git does: the deepest folder wins.
+    func testDeepestFolderOwnsTheRepo() {
+        let work = UUID(), personal = UUID()
+        let folders = [(Shell.expand("~/code"), work), (Shell.expand("~/code/personal"), personal)]
+        XCTAssertEqual(AccountStore.deepestOwner(of: "~/code/personal/site", in: folders), personal)
+        XCTAssertEqual(AccountStore.deepestOwner(of: "~/code/personal", in: folders), personal)
+        XCTAssertEqual(AccountStore.deepestOwner(of: "~/code/api", in: folders), work)
+        XCTAssertEqual(AccountStore.deepestOwner(of: "~/code/personalities/x", in: folders), work, "similar name isn't the subfolder")
+        XCTAssertNil(AccountStore.deepestOwner(of: "~/elsewhere", in: folders))
+        // Same answer whichever order the folders are listed in.
+        XCTAssertEqual(AccountStore.deepestOwner(of: "~/code/personal/site", in: folders.reversed()), personal)
+    }
+
+    func testCommentsTravelWithTheirSection() {
+        let text = "# top of file\n[includeIf \"gitdir:~/code/personal/\"]\n\tpath = ~/p\n\n# work rules\n[includeIf \"gitdir:~/code/\"]\n\tpath = ~/w\n"
+        let sorted = GitConfig.sortedFolderRules(in: text)
+        XCTAssertTrue(sorted.hasPrefix("# top of file\n"), sorted)
+        XCTAssertTrue(sorted.contains("# work rules\n[includeIf \"gitdir:~/code/\"]"), sorted)
+        XCTAssertLessThan(sorted.range(of: "gitdir:~/code/\"")!.lowerBound, sorted.range(of: "gitdir:~/code/personal/")!.lowerBound)
+        XCTAssertEqual(sorted.components(separatedBy: "\n").sorted(), text.components(separatedBy: "\n").sorted())
+    }
+
+    /// Any order of nested and unrelated folders comes out with every parent before its subfolders,
+    /// nothing lost, and a second pass changing nothing.
+    func testRandomOrdersAlwaysSortCorrectly() {
+        let folders = ["~/a", "~/a/b", "~/a/b/c", "~/a/b/c/d", "~/a/x", "~/ab", "~/z", "~/z/y", "~/A2"]
+        var rng = SystemRandomNumberGenerator()
+        for _ in 0..<200 {
+            let shuffled = folders.shuffled(using: &rng)
+            let text = shuffled.map { "[includeIf \"gitdir:\($0)/\"]\n\tpath = ~/\($0.count).gitconfig\n" }.joined() + "[user]\n\temail = a@b.c\n"
+            let sorted = GitConfig.sortedFolderRules(in: text)
+            XCTAssertEqual(GitConfig.sortedFolderRules(in: sorted), sorted)
+            XCTAssertEqual(sorted.components(separatedBy: "\n").sorted(), text.components(separatedBy: "\n").sorted())
+            XCTAssertTrue(sorted.hasSuffix("[user]\n\temail = a@b.c\n"))
+            let order = sorted.components(separatedBy: "\n").compactMap { line -> String? in
+                guard let r = line.range(of: "gitdir:") else { return nil }
+                return String(line[r.upperBound...].dropLast(3))   // drop `/"]`
+            }
+            for (i, f) in order.enumerated() {
+                for g in order[(i + 1)...] {
+                    XCTAssertFalse(f.lowercased().hasPrefix(g.lowercased() + "/"), "\(g) must come before \(f) in \(shuffled)")
+                }
+            }
+        }
+    }
 }

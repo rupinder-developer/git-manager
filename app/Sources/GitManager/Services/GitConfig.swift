@@ -134,6 +134,99 @@ enum GitConfig {
         guard r.ok || r.status == 5 else { throw AppError.command("git config --unset includeIf", r.err) }
     }
 
+    /// Puts every folder (`gitdir:`) rule after the rules of the folders that contain it.
+    ///
+    /// In Git the last matching include wins, so `~/code/personal/` must come after `~/code/`
+    /// or repos in the subfolder would get the parent folder's account. Only the folder rules move,
+    /// and only into the places folder rules already had, so everything else in the file stays put.
+    static func sortFolderRules() throws {
+        let file = URL(fileURLWithPath: globalFile).resolvingSymlinksInPath().path
+        guard let text = try? String(contentsOfFile: file, encoding: .utf8) else { return }
+        let sorted = sortedFolderRules(in: text)
+        guard sorted != text else { return }
+        try sorted.write(toFile: file, atomically: true, encoding: .utf8)
+        // Make sure Git can still read the file; put the original back if it can't.
+        let check = Shell.git(["config", "--global", "--list"])
+        if !check.ok {
+            try? text.write(toFile: file, atomically: true, encoding: .utf8)
+            throw AppError.command("git config", check.err)
+        }
+    }
+
+    /// The text of a Git config file with its folder rules reordered (see `sortFolderRules`).
+    static func sortedFolderRules(in text: String) -> String {
+        let lines = text.components(separatedBy: "\n")
+
+        // Split the file into sections: each starts at a "[...]" header and runs to the next one.
+        struct Block { var lines: [String]; var folder: String? }
+        var blocks: [Block] = [Block(lines: [], folder: nil)]   // lines before the first header
+        func isComment(_ line: String) -> Bool {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            return t.hasPrefix("#") || t.hasPrefix(";")
+        }
+        for line in lines {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("[") {
+                // Comments written just above a header belong to that section and move with it.
+                // (Text before the first section, like a comment at the top of the file, stays put.)
+                var lead: [String] = []
+                if blocks.count > 1 {
+                    let previous = blocks[blocks.count - 1].lines   // starts with its own header line
+                    var start = previous.count
+                    while start > 1, isComment(previous[start - 1]) || previous[start - 1].trimmingCharacters(in: .whitespaces).isEmpty {
+                        start -= 1
+                    }
+                    while start < previous.count, !isComment(previous[start]) { start += 1 }   // blank lines before the comments stay
+                    lead = Array(previous[start...])
+                    blocks[blocks.count - 1].lines.removeSubrange(start...)
+                }
+                blocks.append(Block(lines: lead + [line], folder: folderOfHeader(t)))
+            } else {
+                blocks[blocks.count - 1].lines.append(line)
+            }
+        }
+
+        // Blank lines after a section stay where they are; only the section's own lines move.
+        func trailingBlanks(_ lines: [String]) -> Int {
+            lines.reversed().prefix { $0.trimmingCharacters(in: .whitespaces).isEmpty }.count
+        }
+
+        // Reorder the folder blocks so a folder always comes before any folder inside it.
+        let slots = blocks.indices.filter { blocks[$0].folder != nil }
+        var ordered: [Block] = []
+        for slot in slots {
+            var block = blocks[slot]
+            block.lines.removeLast(trailingBlanks(block.lines))
+            if let i = ordered.firstIndex(where: { isInside($0.folder!, block.folder!) }) {
+                ordered.insert(block, at: i)
+            } else {
+                ordered.append(block)
+            }
+        }
+        for (slot, block) in zip(slots, ordered) {
+            let blanks = Array(blocks[slot].lines.suffix(trailingBlanks(blocks[slot].lines)))
+            blocks[slot] = Block(lines: block.lines + blanks, folder: block.folder)
+        }
+        return blocks.flatMap(\.lines).joined(separator: "\n")
+    }
+
+    /// "~/code/personal" for a `[includeIf "gitdir:~/code/personal/"]` header; nil for any other section.
+    private static func folderOfHeader(_ header: String) -> String? {
+        let h = header.lowercased()
+        guard h.hasPrefix("[includeif"), let open = header.firstIndex(of: "\""),
+              let close = header[header.index(after: open)...].firstIndex(of: "\"") else { return nil }
+        let condition = String(header[header.index(after: open)..<close])
+        let rule = FolderRule(condition: condition, path: "")
+        guard rule.isGitDirRule else { return nil }
+        return Shell.expand(rule.folder)
+    }
+
+    /// True when `child` is a folder inside `parent` (macOS paths ignore case, so this does too).
+    private static func isInside(_ child: String, _ parent: String) -> Bool {
+        let c = child.lowercased(), p = parent.lowercased()
+        return c != p && c.hasPrefix(p.hasSuffix("/") ? p : p + "/")
+    }
+
     // MARK: Other files
 
     static func file(_ path: String, _ key: String) -> String? {

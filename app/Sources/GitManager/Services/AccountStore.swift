@@ -128,20 +128,30 @@ final class AccountStore {
 
     /// The account whose folder rule covers `path`, falling back to the default account.
     func account(forPath path: String) -> Account? {
-        let full = Shell.expand(path)
-        var best: (Account, Int)?
-        for account in accounts {
-            for folder in folders(for: account) {
-                let f = Shell.expand(folder)
-                if full == f || full.hasPrefix(f + "/"), f.count > (best?.1 ?? -1) { best = (account, f.count) }
-            }
-        }
-        return best?.0 ?? defaultAccount
+        folderOwner(of: path) ?? defaultAccount
     }
 
+    /// The account of the deepest folder containing `path`: the one Git uses, since subfolder rules
+    /// are always written after their parent's (see `GitConfig.sortFolderRules`).
+    func folderOwner(of path: String) -> Account? {
+        let pairs = accounts.flatMap { a in folders(for: a).map { (Shell.expand($0), a.id) } }
+        return account(AccountStore.deepestOwner(of: path, in: pairs))
+    }
+
+    /// The id paired with the deepest folder in `folders` that contains `path`.
+    nonisolated static func deepestOwner(of path: String, in folders: [(String, UUID)]) -> UUID? {
+        let full = Shell.expand(path).lowercased()
+        var best: (UUID, Int)?
+        for (folder, id) in folders {
+            let f = folder.lowercased()
+            if full == f || full.hasPrefix(f + "/"), f.count > (best?.1 ?? -1) { best = (id, f.count) }
+        }
+        return best?.0
+    }
+
+    /// True when one of this account's folders decides the identity of repos at `path`.
     func covers(_ account: Account, path: String) -> Bool {
-        let full = Shell.expand(path)
-        return folders(for: account).contains { full.hasPrefix(Shell.expand($0) + "/") || full == Shell.expand($0) }
+        folderOwner(of: path)?.id == account.id
     }
 
     // MARK: Accounts
@@ -299,6 +309,7 @@ final class AccountStore {
         let target = Shell.expand(folder)
         for rule in folderRules where Shell.expand(rule.folder) == target { try GitConfig.removeFolderRule(rule) }
         try GitConfig.addFolderRule(folder: folder, configPath: account.configFile!)
+        try GitConfig.sortFolderRules()
         refresh()
         Task { await checkEmails() }
     }
@@ -330,6 +341,7 @@ final class AccountStore {
         for rule in folderRules where rule.folder == folder && account.configFile.map({ Shell.expand(rule.path) == Shell.expand($0) }) == true {
             try GitConfig.removeFolderRule(rule)
         }
+        try GitConfig.sortFolderRules()
         refresh()
         issues.removeAll { $0.accountID == account.id && $0.repo.hasPrefix(Shell.expand(folder)) }
     }
@@ -404,6 +416,7 @@ final class AccountStore {
         guard toolsInstalled, !isCheckingEmails else { return }
         isCheckingEmails = true
         let jobs: [(Account, [String])] = accounts.map { ($0, folders(for: $0).map(Shell.expand)) }
+        let owners = jobs.flatMap { job in job.1.map { ($0, job.0.id) } }
         let allEmails = Set(accounts.map { $0.email.lowercased() } + [globalEmail?.lowercased()].compactMap { $0 })
         let ignored = ignoredRepos
         let found = await Task.detached(priority: .utility) {
@@ -411,7 +424,9 @@ final class AccountStore {
             for (account, folders) in jobs {
                 let others = allEmails.subtracting([account.email.lowercased()])
                 for folder in folders {
-                    for repo in RepoScanner.repositories(in: folder) where !ignored.contains(repo) {
+                    // Repos in a subfolder that belongs to another account are that account's to check.
+                    for repo in RepoScanner.repositories(in: folder)
+                    where !ignored.contains(repo) && AccountStore.deepestOwner(of: repo, in: owners) == account.id {
                         if let issue = RepoScanner.check(repo: repo, account: account, otherEmails: others) { out.append(issue) }
                     }
                 }
