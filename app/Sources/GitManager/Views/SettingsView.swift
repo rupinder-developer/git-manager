@@ -89,8 +89,8 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460)
-        .fixedSize(horizontal: false, vertical: true)
+        // A fixed height that fits small screens; the grouped form scrolls when its content is taller.
+        .frame(width: 460, height: 560)
         .activatesApp()
     }
 }

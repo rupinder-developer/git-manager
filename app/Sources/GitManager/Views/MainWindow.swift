@@ -29,6 +29,7 @@ struct MainWindow: View {
     }
 
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     private func openDemoScreen() {
         guard Demo.isOn else { return }
@@ -36,6 +37,7 @@ struct MainWindow: View {
         case "confirm": store.confirmDefaultID = Demo.work.id; openWindow(id: WindowID.confirmDefault)
         case "clone": store.cloneAccountID = Demo.work.id; openWindow(id: WindowID.clone)
         case "menu": openWindow(id: "demo-menu")
+        case "settings": openSettings()
         case "add": showAdd = true
         case "gitlab": store.selectedID = Demo.gitlab.id
         default: break

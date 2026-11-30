@@ -1,6 +1,6 @@
 import Foundation
 
-/// `GitManager --demo [--demo-screen menu|confirm|clone|fix|welcome]`
+/// `GitManager --demo [--demo-screen menu|confirm|clone|fix|welcome|settings]`
 /// Fills the app with sample accounts in memory only (no Git, Keychain or file changes).
 /// Used for screenshots and for trying the app without touching a real setup.
 enum Demo {
